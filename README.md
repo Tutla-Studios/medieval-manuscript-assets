@@ -1,6 +1,6 @@
 # Tutla Medieval Asset Library
 
-9,094 transparent PNG cutouts from European manuscripts and art made before 1450:
+World's largest medieval asset library: 9,094 transparent PNG cutouts from European manuscripts and art made before 1450:
 people, animals, creatures, weapons, objects, buildings, plants, frames, initials and
 map markers.
 
