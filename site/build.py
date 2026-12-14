@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent; DIST = ROOT / "dist"; STATIC = ROOT / "site/static"
 URL = os.environ.get("SITE_URL", "https://medieval.tutla.net").rstrip("/")
-REPO = "https://github.com/TutlaMC/medieval-manuscript-assets"; NAME = "Tutla Medieval Asset Library"
+REPO = "https://github.com/Tutla-Studios/medieval-manuscript-assets"; NAME = "Tutla Medieval Asset Library"
 lib = json.loads((ROOT / "data/library.json").read_text()); SRC = lib["sources"]
 e = lambda s: html.escape(str(s), quote=True)
 
@@ -175,7 +175,7 @@ page("/downloads/", f"Download all {n_(len(ALL))} medieval PNG cutouts as a zip 
 <p><a class="btn gold big" href="/download/everything.zip">Download everything ({hsize(TOTAL)} zip)</a></p><p>A slow or unstable connection? The category zips are smaller.</p><h2>By category</h2>
 <table class="dls"><thead><tr><th>Category</th><th>Cutouts</th><th>Size</th><th><span class="vh">Download</span></th></tr></thead><tbody>{"".join(f'<tr><td><a href="{u_cat(c)}">{CATS[c][0]}</a></td><td>{n_(len(by["cat"][c]))}</td><td>{hsize(CATSIZE[c])}</td><td><a class="btn" href="/download/{c}.zip">Zip</a></td></tr>' for c in CATS)}</tbody></table>
 <h2>Just a few pieces</h2><p>Every cutout has its own download button. To get several at once, tick them in the <a href="/">search</a> and download your selection as a zip.</p><h2>For developers</h2><p>The scripts, the website and the PNGs are on <a href="{REPO}">GitHub</a>.</p></main>''',
-     data=[cl, {"@type": "Dataset", "name": "Medieval manuscript cutouts", "description": f"{n_(len(ALL))} transparent PNG cutouts from European manuscripts and art made before 1450, with source, date and licence for each image.", "url": URL + "/downloads/", "isAccessibleForFree": True, "creator": {"@type": "Person", "name": "TutlaMC", "url": "https://github.com/TutlaMC"}, "license": LIC["Public domain"][1], "keywords": ["medieval", "illuminated manuscripts", "transparent PNG", "bestiary", "clip art"], "distribution": [{"@type": "DataDownload", "encodingFormat": "application/zip", "contentUrl": URL + "/download/everything.zip"}]}])
+     data=[cl, {"@type": "Dataset", "name": "Medieval manuscript cutouts", "description": f"{n_(len(ALL))} transparent PNG cutouts from European manuscripts and art made before 1450, with source, date and licence for each image.", "url": URL + "/downloads/", "isAccessibleForFree": True, "creator": {"@type": "Organization", "name": "Tutla Studios", "url": "https://github.com/Tutla-Studios"}, "license": LIC["Public domain"][1], "keywords": ["medieval", "illuminated manuscripts", "transparent PNG", "bestiary", "clip art"], "distribution": [{"@type": "DataDownload", "encodingFormat": "application/zip", "contentUrl": URL + "/download/everything.zip"}]}])
 nav, cl = crumbs(("Credits and licences", "/credits/")); smap.append(("/credits/", [])); lc = Counter(a.s["l"] for a in ALL)
 rows = "".join(f'<h3><a href="{u_ms(m)}">{e(m)}</a></h3><ul>' + "".join(f'<li><a href="{e(SRC[i]["u"])}">{e(SRC[i]["t"])}</a>. {e(SRC[i]["by"])}, {e(SRC[i]["d"])}. {e(SRC[i]["l"])}.</li>' for i in sorted({a.si for a in by["m"][m]})) + "</ul>" for m in sorted(by["m"], key=str.lower))
 ccby = sorted({a.si for a in ALL if a.s["l"].startswith("CC BY")})

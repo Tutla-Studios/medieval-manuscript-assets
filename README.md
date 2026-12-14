@@ -13,13 +13,13 @@ map markers.
 | | |
 |---|---|
 | Everything (3.7 GB) | [one zip](https://medieval.tutla.net/download/everything.zip) |
-| By category | [release v2.0](https://github.com/TutlaMC/medieval-manuscript-assets/releases/tag/v2.0) |
-| Single files | [the `png` branch](https://github.com/TutlaMC/medieval-manuscript-assets/tree/png) |
+| By category | [release v2.0](https://github.com/Tutla-Studios/medieval-manuscript-assets/releases/tag/v2.0) |
+| Single files | [the `png` branch](https://github.com/Tutla-Studios/medieval-manuscript-assets/tree/png) |
 
 The PNGs are on their own branch so that this one stays small. To clone only the code:
 
 ```sh
-git clone --single-branch https://github.com/TutlaMC/medieval-manuscript-assets.git
+git clone --single-branch https://github.com/Tutla-Studios/medieval-manuscript-assets.git
 ```
 
 ## Licences

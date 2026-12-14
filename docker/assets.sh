@@ -2,7 +2,7 @@
 # Fills /data with the full-size PNGs and the "everything" zip, in the background,
 # so the site is up at once. Finished steps are remembered in the volume.
 RELEASE="${ASSET_RELEASE:-v2.0}"
-BASE="${ASSET_BASE:-https://github.com/TutlaMC/medieval-manuscript-assets/releases/download/$RELEASE}"
+BASE="${ASSET_BASE:-https://github.com/Tutla-Studios/medieval-manuscript-assets/releases/download/$RELEASE}"
 DIR=/data/pack/medieval-manuscript-assets
 fill() {
   mkdir -p "$DIR" /data/done /data/tmp && rm -rf /data/tmp/*
