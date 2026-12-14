@@ -52,6 +52,7 @@ def plural(s):
     if re.search(r"(s|x|ch|sh)$", s): return s + "es"
     return s[:-1] + "ies" if re.search(r"[^aeiou]y$", s) else s + "s"
 
+PREVIEW, PREVIEW_KB = 768, 400  # keep in step with view() in static/app.js
 class Asset:
     def __init__(a, row):
         a.id, a.file, a.label, a.w, a.h, a.size, a.si, a.colour, a.ground, a.tags = row
@@ -62,6 +63,10 @@ class Asset:
         a.where = a.s["m"] + (f", {a.s['f']}" if a.s["f"] else "")
         a.credit = f"{a.where} ({a.s['d']}). {a.s['by']}. {a.s['l']}, via Wikimedia Commons: {a.s['u']}"
         a.alt = f"{a.name} from {a.s['m']}, {a.s['c']} century"
+        # big or heavy PNGs are shown as a smaller WebP that docker/assets.sh makes; the PNG stays the download
+        k = PREVIEW / max(a.w, a.h); a.preview = max(a.w, a.h) > PREVIEW or round(a.size / 1000) > PREVIEW_KB
+        a.view = f"/preview/{a.file[:-4]}.webp" if a.preview else a.png
+        a.vw, a.vh = (max(1, round(a.w * k)), max(1, round(a.h * k))) if k < 1 else (a.w, a.h)
 ALL = [Asset(r) for r in lib["assets"]]
 by = {k: defaultdict(list) for k in ("cat", "label", "m", "c", "si")}
 for a in ALL: by["cat"][a.cat].append(a); by["label"][a.label].append(a); by["m"][a.s["m"]].append(a); by["c"][a.s["c"]].append(a); by["si"][a.si].append(a)
@@ -94,14 +99,15 @@ def crumbs(*items):
     items = [("Library", "/")] + list(items)
     nav = '<nav class="crumbs" aria-label="Breadcrumb">' + " <span>/</span> ".join(f'<a href="{u}">{e(t)}</a>' if i < len(items) - 1 else f'<span aria-current="page">{e(t)}</span>' for i, (t, u) in enumerate(items)) + "</nav>"
     return nav, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": t, "item": URL + u} for i, (t, u) in enumerate(items)]}
-def page(path, title, desc, body, *, data=(), image="/static/img/share-banner.jpg", head="", index=True, cls="", big=True):
+BANNER = ("/static/img/share-banner.jpg", 1200, 630, f"{NAME}: the world's largest medieval asset library")
+def page(path, title, desc, body, *, data=(), image=BANNER, head="", index=True, cls="", big=True):
     out = DIST / path.strip("/") / "index.html" if path.endswith("/") else DIST / path.strip("/"); out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
 {f'<link rel="canonical" href="{URL}{path}">' if index else '<meta name="robots" content="noindex, follow">'}
-<meta property="og:site_name" content="{NAME}"><meta property="og:type" content="website"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{URL}{path}"><meta property="og:image" content="{URL}{quote(image)}">
-<meta name="twitter:card" content="{'summary_large_image' if big else 'summary'}"><meta name="theme-color" content="#1d3173">
+<meta property="og:site_name" content="{NAME}"><meta property="og:type" content="website"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{URL}{path}"><meta property="og:image" content="{URL}{quote(image[0])}"><meta property="og:image:width" content="{image[1]}"><meta property="og:image:height" content="{image[2]}"><meta property="og:image:alt" content="{e(image[3])}">
+<meta name="twitter:card" content="{'summary_large_image' if big else 'summary'}"><meta name="twitter:image" content="{URL}{quote(image[0])}"><meta name="twitter:image:alt" content="{e(image[3])}"><meta name="theme-color" content="#1d3173">
 <link rel="icon" href="/static/img/icon.png" type="image/png"><link rel="apple-touch-icon" href="/static/img/icon.png">
 <link rel="preload" href="/static/fonts/grenzegotisch-400-700-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{CSS}">{head}{ld(*data)}</head>
@@ -125,12 +131,26 @@ def spread(xs, n):
     return out[:n]
 def links(pairs): return '<ul class="links">' + "".join(f'<li><a href="{u}">{e(t)}</a> <small>{n_(n)}</small></li>' for t, u, n in pairs) + "</ul>"
 smap = []
+PER = 96  # tiles per collection page; every cutout is on some page, so each has a plain link
+def share(xs):
+    """The first cutout big enough for a link preview, else the banner."""
+    return next(((a.png, a.w, a.h, a.alt) for a in xs if min(a.w, a.h) >= 200), BANNER)
+def pager(path, k, n):
+    if n < 2: return ""
+    u = lambda i: path if i == 1 else f"{path}{i}/"
+    return '<nav class="pages" aria-label="Pages">' + "".join(f'<span aria-current="page">{i}</span>' if i == k else f'<a href="{u(i)}">{i}</a>' for i in range(1, n + 1)) + "</nav>"
 def collection(path, h1, title, desc, intro, xs, query, crumb, extra=""):
-    nav, cl = crumbs(*crumb); show = spread(xs, 96); smap.append((path, [a for a in show[:20]]))
+    order = spread(xs, len(xs)); chunks = [order[i:i + PER] for i in range(0, len(order), PER)]; n = len(chunks); index = len(xs) > 2
     more = f'<p class="more"><a class="btn" href="/?{query}">Search and filter all {n_(len(xs))}</a></p>' if len(xs) > 12 else ""
-    page(path, title, desc, f'''{bar()}<main id="main" class="wrap">{nav}<h1>{e(h1)}</h1><p class="lead">{intro}</p>{more}{tiles(show)}{more if len(xs) > len(show) else ""}{extra}</main>''',
-         data=[cl, {"@type": "CollectionPage", "name": h1, "description": desc, "url": URL + path, "isPartOf": {"@type": "WebSite", "name": NAME, "url": URL + "/"}, "mainEntity": {"@type": "ItemList", "numberOfItems": len(xs), "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": URL + a.url} for i, a in enumerate(show[:30])]}}],
-         image=show[0].png, big=False, index=len(xs) > 2)
+    for k, show in enumerate(chunks, 1):
+        here = path if k == 1 else f"{path}{k}/"
+        nav, cl = crumbs(*crumb, *([(f"Page {k}", here)] if k > 1 else []))
+        head = f"<h1>{e(h1)}</h1><p class=\"lead\">{intro}</p>{more}" if k == 1 else f'<h1>{e(h1)}, page {k}</h1><p class="lead">Page {k} of {n}: {n_(len(show))} of the {n_(len(xs))} cutouts. <a href="{path}">Back to the first page</a>.</p>'
+        smap.append((here, show[:20] if k == 1 else []))
+        page(here, title if k == 1 else f"{h1}, page {k} of {n} | {NAME}", desc if k == 1 else f"Page {k} of {n}. {desc}",
+             f'''{bar()}<main id="main" class="wrap">{nav}{head}{tiles(show)}{pager(path, k, n)}{extra if k == 1 else ""}</main>''',
+             data=[cl, {"@type": "CollectionPage", "name": h1 if k == 1 else f"{h1}, page {k}", "description": desc, "url": URL + here, "isPartOf": {"@type": "WebSite", "name": NAME, "url": URL + "/"}, "mainEntity": {"@type": "ItemList", "numberOfItems": len(xs), "itemListElement": [{"@type": "ListItem", "position": (k - 1) * PER + i + 1, "url": URL + a.url} for i, a in enumerate(show[:30])]}}],
+             image=share(show), big=False, index=index)
 top = lambda xs, key, f, n=24: [(t, u, c) for (t, u), c in Counter(f(a) for a in xs).most_common(n)]
 types_of = lambda xs, n=24: links(top(xs, 0, lambda a: (plural(a.type), u_type(a.label)), n)); ms_of = lambda xs, n=24: links(top(xs, 0, lambda a: (a.s["m"], u_ms(a.s["m"])), n))
 
@@ -140,7 +160,7 @@ for c, (t, d) in CATS.items():
     collection(u_cat(c), f"Medieval {t[0].lower() + t[1:]}", f"Medieval {t.lower()}: {n_(len(xs))} free transparent PNGs | {NAME}", f"{d} {n_(len(xs))} transparent PNG cutouts from manuscripts made before 1450, free to download one by one or as a zip.",
         f'{e(d)} {n_(len(xs))} transparent PNGs. <a href="/download/{c}.zip">Download them all as one zip ({hsize(CATSIZE[c])})</a>.', xs, f"cat={c}", [(t, u_cat(c))], f"<h2>Types</h2>{types_of(xs, 90)}<h2>Where they come from</h2>{ms_of(xs)}")
 for l, xs in by["label"].items():
-    t, p = tname(l), plural(tname(l)); c = Counter(a.cat for a in xs).most_common(1)[0][0]; ms = [m for m, _ in Counter(a.s["m"] for a in xs).most_common(3)]
+    t, p = tname(l), plural(tname(l)) if l != "figure" else "Figures"; c = Counter(a.cat for a in xs).most_common(1)[0][0]; ms = [m for m, _ in Counter(a.s["m"] for a in xs).most_common(3)]
     collection(u_type(l), f"Medieval {p[0].lower() + p[1:]}", f"Medieval {p.lower()}: {n_(len(xs))} free transparent PNG{'s' if len(xs) > 1 else ''} | {NAME}", f"{n_(len(xs))} medieval {(p if len(xs) > 1 else t).lower()} cut out of real manuscripts, including {ms[0]}. Transparent PNGs, free to download.",
         f"{n_(len(xs))} transparent {'PNGs' if len(xs) > 1 else 'PNG'} cut out of {e(', '.join(ms))}{' and other works' if len({a.s['m'] for a in xs}) > 3 else ''}.", xs, f"type={l}", [(CATS[c][0], u_cat(c)), (p, u_type(l))], f"<h2>Where they come from</h2>{ms_of(xs)}<h2>More in {e(CATS[c][0].lower())}</h2>{types_of(by['cat'][c])}")
 for m, xs in by["m"].items():
@@ -153,16 +173,27 @@ for c in CENT:
         f"{n_(len(xs))} cutouts from works made in the {c} century.", xs, f"century={c}", [("Centuries", "/browse/#centuries"), (f"{c} century", u_c(c))], f"<h2>Sources</h2>{ms_of(xs, 60)}<h2>Types</h2>{types_of(xs, 60)}")
 
 # ---------- one page per asset
+# Titles lead with what people search for ("medieval sword PNG") and are unique: pieces that would share
+# one get their colour, then a number.
+thing = lambda a: "figure" if a.name == "Person" else a.name[0].lower() + a.name[1:]
+TITLE = {a.id: f"Medieval {thing(a)} PNG from {a.where}" for a in ALL}
+for key in (lambda a: f" ({a.colour})", lambda a: None):
+    groups = defaultdict(list)
+    for a in ALL: groups[TITLE[a.id]].append(a)
+    for t, xs in groups.items():
+        if len(xs) < 2: continue
+        for i, a in enumerate(sorted(xs, key=lambda a: a.id), 1):
+            extra = key(a); TITLE[a.id] = t + extra if extra else (t[:-1] + f", no. {i})" if t.endswith(")") else f"{t} (no. {i})")
 for a in ALL:
     others = [b for b in by["si"][a.si] if b is not a][:12]; same = [b for b in spread(by["label"][a.label], 14) if b is not a and b.si != a.si][:12]; s = a.s; ln, lu = LIC[s["l"]]
-    ttl = f"{a.name} from {s['m']}"; idx = a.label != "misc"; nav, cl = crumbs((CATS[a.cat][0], u_cat(a.cat)), (plural(a.type), u_type(a.label)), (a.name, a.url))
+    ttl = f"{a.name} from {a.where}"; idx = a.label != "misc"; nav, cl = crumbs((CATS[a.cat][0], u_cat(a.cat)), (plural(a.type), u_type(a.label)), (a.name, a.url))
     desc = f"{a.name} cut out of {a.where} ({s['d']}). Free transparent PNG, {a.w} × {a.h} pixels, {ln}."
     rows = [("Type", f'<a href="{u_type(a.label)}">{e(a.type)}</a>'), ("Source", f'<a href="{u_ms(s["m"])}">{e(s["m"])}</a>'), ("Page", e(s["f"])), ("Date", ("" if s["d"] == f"{s['c']} century" else e(s["d"]) + ", ") + f'<a href="{u_c(s["c"])}">{s["c"]} century</a>'), ("Artist", e(s["by"])), ("Size", f"{a.w} × {a.h} px, {mb(a.size)}"), ("Licence", f'<a href="{lu}" rel="license">{ln}</a>' + (". You must give credit." if ln.startswith("CC BY") else ". Credit is welcome, not required.")), ("Original", f'<a href="{e(s["u"])}">{e(s["t"])}</a>')]
-    page(a.url, f"{ttl} ({s['c']} century): transparent PNG", desc, f'''{bar()}<main id="main" class="wrap">{nav}<article class="one"><figure class="stage g-{PIG[a.ground]}"><img src="{quote(a.png)}" width="{a.w}" height="{a.h}" alt="{e(a.alt)}"></figure>
+    page(a.url, TITLE[a.id], desc, f'''{bar()}<main id="main" class="wrap">{nav}<article class="one"><figure class="stage g-{PIG[a.ground]}"><img src="{quote(a.view)}" width="{a.vw}" height="{a.vh}" alt="{e(a.alt)}" fetchpriority="high"></figure>
 <div><h1>{e(ttl)}</h1><p class="acts"><a class="btn gold" href="{quote(a.png)}" download>Download PNG ({mb(a.size)})</a> <button class="btn" data-copy="{e(a.credit)}">Copy credit line</button></p>
 <dl>{"".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in rows if v)}</dl>{'<p class="note">The figure type was assigned automatically, so it may be wrong.</p>' if a.tags and a.tags != ["fencer"] else ""}</div></article>
 {f"<h2>More from this picture</h2>{tiles(others, 0)}" if others else ""}{f"<h2>More {e(plural(a.type).lower())}</h2>{tiles(same, 0)}" if same else ""}</main><script src="{PJS}" defer></script>''',
-        data=[cl, {"@type": "ImageObject", "name": ttl, "description": desc, "contentUrl": URL + quote(a.png), "thumbnailUrl": URL + quote(a.thumb), "url": URL + a.url, "width": a.w, "height": a.h, "encodingFormat": "image/png", "license": lu, "acquireLicensePage": URL + a.url, "creditText": f"{s['m']}, via Wikimedia Commons", "creator": {"@type": "Person" if s["by"] != "Unknown artist" else "Organization", "name": s["by"]}, "copyrightNotice": ln, "isBasedOn": s["u"]}], image=a.png, index=idx, big=False)
+        data=[cl, {"@type": "ImageObject", "name": ttl, "description": desc, "contentUrl": URL + quote(a.png), "thumbnailUrl": URL + quote(a.thumb), "url": URL + a.url, "width": a.w, "height": a.h, "encodingFormat": "image/png", "license": lu, "acquireLicensePage": URL + a.url, "creditText": f"{s['m']}, via Wikimedia Commons", "creator": {"@type": "Person" if s["by"] != "Unknown artist" else "Organization", "name": s["by"]}, "copyrightNotice": ln, "isBasedOn": s["u"]}], image=share([a]), index=idx, big=False)
     if idx: smap.append((a.url, [a]))
 
 # ---------- browse, downloads, credits, front page, 404
@@ -175,7 +206,7 @@ page("/downloads/", f"Download all {n_(len(ALL))} medieval PNG cutouts as a zip 
 <p><a class="btn gold big" href="/download/everything.zip">Download everything ({hsize(TOTAL)} zip)</a></p><p>A slow or unstable connection? The category zips are smaller.</p><h2>By category</h2>
 <table class="dls"><thead><tr><th>Category</th><th>Cutouts</th><th>Size</th><th><span class="vh">Download</span></th></tr></thead><tbody>{"".join(f'<tr><td><a href="{u_cat(c)}">{CATS[c][0]}</a></td><td>{n_(len(by["cat"][c]))}</td><td>{hsize(CATSIZE[c])}</td><td><a class="btn" href="/download/{c}.zip">Zip</a></td></tr>' for c in CATS)}</tbody></table>
 <h2>Just a few pieces</h2><p>Every cutout has its own download button. To get several at once, tick them in the <a href="/">search</a> and download your selection as a zip.</p><h2>For developers</h2><p>The scripts, the website and the PNGs are on <a href="{REPO}">GitHub</a>.</p></main>''',
-     data=[cl, {"@type": "Dataset", "name": "Medieval manuscript cutouts", "description": f"World's largest medieval asset library: {n_(len(ALL))} transparent PNG cutouts from European manuscripts and art made before 1450, with source, date and licence for each image.", "url": URL + "/downloads/", "isAccessibleForFree": True, "creator": {"@type": "Organization", "name": "Tutla Studios", "url": "https://github.com/Tutla-Studios"}, "license": LIC["Public domain"][1], "keywords": ["medieval", "illuminated manuscripts", "transparent PNG", "bestiary", "clip art"], "distribution": [{"@type": "DataDownload", "encodingFormat": "application/zip", "contentUrl": URL + "/download/everything.zip"}]}])
+     data=[cl, {"@type": "Dataset", "name": "Medieval manuscript cutouts", "description": f"World's largest medieval asset library: {n_(len(ALL))} transparent PNG cutouts from European manuscripts and art made before 1450, with source, date and licence for each image.", "url": URL + "/downloads/", "isAccessibleForFree": True, "creator": {"@type": "Organization", "name": "Tutla Studios", "url": "https://github.com/Tutla-Studios"}, "license": LIC["Public domain"][1], "temporalCoverage": "0700/1450", "spatialCoverage": {"@type": "Place", "name": "Europe"}, "keywords": ["medieval", "illuminated manuscripts", "transparent PNG", "bestiary", "clip art"], "distribution": [{"@type": "DataDownload", "encodingFormat": "application/zip", "contentUrl": URL + "/download/everything.zip"}]}])
 nav, cl = crumbs(("Credits and licences", "/credits/")); smap.append(("/credits/", [])); lc = Counter(a.s["l"] for a in ALL)
 rows = "".join(f'<h3><a href="{u_ms(m)}">{e(m)}</a></h3><ul>' + "".join(f'<li><a href="{e(SRC[i]["u"])}">{e(SRC[i]["t"])}</a>. {e(SRC[i]["by"])}, {e(SRC[i]["d"])}. {e(SRC[i]["l"])}.</li>' for i in sorted({a.si for a in by["m"][m]})) + "</ul>" for m in sorted(by["m"], key=str.lower))
 ccby = sorted({a.si for a in ALL if a.s["l"].startswith("CC BY")})
@@ -209,4 +240,5 @@ for i, p in enumerate(parts, 1):
     (DIST / f"sitemap-{i}.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + "\n".join(f"<url><loc>{xs(URL + u)}</loc>{''.join(f'<image:image><image:loc>{xs(URL + quote(a.png))}</image:loc></image:image>' for a in im)}</url>" for u, im in p) + "\n</urlset>\n")
 (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<sitemap><loc>{URL}/sitemap-{i}.xml</loc></sitemap>" for i in range(1, len(parts) + 1)) + "</sitemapindex>\n")
 (DIST / "robots.txt").write_text(f"User-agent: *\nDisallow: /download/\n\nSitemap: {URL}/sitemap.xml\n")
+(ROOT / "previews.txt").write_text("".join(f"{a.file} {a.vw} {a.vh}\n" for a in ALL if a.preview))
 print(len(smap), "pages in the sitemap,", sum(1 for _ in DIST.rglob("*.html")), "HTML files")

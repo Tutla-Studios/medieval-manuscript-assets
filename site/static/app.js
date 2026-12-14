@@ -22,7 +22,7 @@ function load(j) {
   A = j.assets.map(([id, c, l, w, h, kb, s, col, g, tags = []], i) => {
     const S = j.sources[s], cat = cats[c][0], stem = id.endsWith('-' + cat) ? id.slice(0, -cat.length - 1) : id, lab = labels[l];
     return { i, id, cat, catName: cats[c][1], type: lab[0], typeName: lab[1], name: tags.length ? j.tags[tags[0]] : lab[1], w, h, kb, tags, col, g: PIG[g], m: S[0], d: S[1], y: S[2], c: S[3], fo: S[4], t: S[5], by: S[6], u: S[7], l: S[8],
-      png: `/files/${cat}/${encodeURIComponent(stem)}.png`, thumb: `/thumbs/${cat}/${encodeURIComponent(stem)}.webp`, shape: shape(w / h), stem };
+      png: `/files/${cat}/${encodeURIComponent(stem)}.png`, view: Math.max(w, h) > 768 || kb > 400 ? `/preview/${cat}/${encodeURIComponent(stem)}.webp` : `/files/${cat}/${encodeURIComponent(stem)}.png`, thumb: `/thumbs/${cat}/${encodeURIComponent(stem)}.webp`, shape: shape(w / h), stem };
   });
   // search index: word -> Map(asset, weight)
   const put = (text, a, w) => { for (const t of words(text)) { let m = vocab.get(t); if (!m) vocab.set(t, m = new Map()); if ((m.get(a.i) || 0) < w) m.set(a.i, w); } };
@@ -152,7 +152,7 @@ function update(push = true) {
 const view = $('#view');
 function show(at) {
   const a = hits[at]; if (!a) return; openAt = at; if (at > shown - 5) more();
-  const cr = `${a.m}${a.fo ? ', ' + a.fo : ''} (${a.d}). ${a.by}. ${a.l}, via Wikimedia Commons: ${a.u}`, full = el('img', { src: a.thumb, alt: `${a.name} from ${a.m}`, width: a.w, height: a.h }), hi = new Image(); hi.onload = () => { if (openAt === at) full.src = a.png; }; hi.src = a.png;
+  const cr = `${a.m}${a.fo ? ', ' + a.fo : ''} (${a.d}). ${a.by}. ${a.l}, via Wikimedia Commons: ${a.u}`, full = el('img', { src: a.thumb, alt: `${a.name} from ${a.m}`, width: a.w, height: a.h }), hi = new Image(); hi.onload = () => { if (openAt === at) full.src = a.view; }; hi.src = a.view;
   const b = (t, f, c = 'btn') => { const x = el('button', { type: 'button', className: c, textContent: t }); x.addEventListener('click', () => f(x)); return x; };
   const set = (k, v) => { view.close(); state.q = $('#q').value = ''; for (const f in state.f) state.f[f].clear(); state.f[k].add(v); update(); scrollTo({ top: grid.getBoundingClientRect().top + scrollY - 160 }); };
   const go = (t, k, v) => b(t, () => set(k, v), 'lnk'), dl = el('dl'); const row = (k, ...v) => dl.append(el('dt', { textContent: k }), el('dd', {}, ...v));
