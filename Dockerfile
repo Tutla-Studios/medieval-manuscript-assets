@@ -9,7 +9,7 @@ RUN python site/build.py
 
 # 2. serve them. The PNGs are not in the image: docker/assets.sh downloads the
 #    release zips into the /data volume when the container first starts.
-FROM nginx:1.29-alpine
+FROM nginx:1.31-alpine
 RUN apk add --no-cache curl zip unzip
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/assets.sh /docker-entrypoint.d/50-assets.sh
