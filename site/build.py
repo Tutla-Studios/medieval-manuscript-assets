@@ -94,7 +94,7 @@ def crumbs(*items):
     items = [("Library", "/")] + list(items)
     nav = '<nav class="crumbs" aria-label="Breadcrumb">' + " <span>/</span> ".join(f'<a href="{u}">{e(t)}</a>' if i < len(items) - 1 else f'<span aria-current="page">{e(t)}</span>' for i, (t, u) in enumerate(items)) + "</nav>"
     return nav, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": t, "item": URL + u} for i, (t, u) in enumerate(items)]}
-def page(path, title, desc, body, *, data=(), image="/static/img/share.jpg", head="", index=True, cls="", big=True):
+def page(path, title, desc, body, *, data=(), image="/static/img/share-banner.jpg", head="", index=True, cls="", big=True):
     out = DIST / path.strip("/") / "index.html" if path.endswith("/") else DIST / path.strip("/"); out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
