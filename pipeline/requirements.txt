@@ -1,0 +1,14 @@
+# Install torch first with the CUDA wheel index if you have an NVIDIA GPU:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+torch>=2.5
+torchvision
+transformers>=4.56
+accelerate
+pillow>=10
+numpy
+requests
+imagehash
+tqdm
+scipy
+sentencepiece
+protobuf

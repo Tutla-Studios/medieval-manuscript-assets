@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manuscript Asset Browser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Jacquard+24&family=MedievalSharp&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+<style>
+:root {
+  --vellum: #f0dfa8;
+  --parch: #e2c98a;
+  --tan: #c4a46a;
+  --ink: #2c1005;
+  --umber: #5a3010;
+  --rubric: #8b3a14;
+  --b: 2px solid var(--ink);
+  --side: 270px;
+  --detail: 420px;
+  --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.22  0 0 0 0 0.08  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.22'/></svg>");
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--vellum) var(--noise);
+  color: var(--ink);
+  font: 17px/1.4 "IM Fell English", Georgia, serif;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  grid-template-columns: var(--side) 1fr;
+  grid-template-areas: "head head" "stats stats" "side main";
+  overflow: hidden;
+}
+button, input, select, label.ui, .ui, kbd {
+  font-family: "MedievalSharp", "IM Fell English", serif;
+}
+button {
+  background: var(--parch); color: var(--ink); border: var(--b);
+  padding: 4px 10px; font-size: 14px; cursor: pointer; border-radius: 0;
+}
+button:hover { background: var(--tan); }
+button.on { background: var(--ink); color: var(--vellum); }
+button:focus-visible, input:focus-visible { outline: 2px dashed var(--rubric); outline-offset: 2px; }
+a { color: var(--rubric); }
+
+/* ---------- header ---------- */
+header {
+  grid-area: head; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  padding: 8px 16px; border-bottom: var(--b); background: var(--parch) var(--noise);
+}
+h1 {
+  font: 400 44px/1 "Jacquard 24", serif; margin: 0; color: var(--ink); letter-spacing: .5px;
+}
+h1 span { color: var(--rubric); }
+.search { flex: 1 1 260px; display: flex; max-width: 520px; }
+.search input {
+  flex: 1; font-size: 16px; padding: 6px 10px; border: var(--b); border-radius: 0;
+  background: var(--vellum); color: var(--ink);
+}
+.search input::placeholder { color: var(--umber); opacity: .7; }
+.group { display: flex; gap: 0; }
+.group button + button { border-left: 0; }
+.tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.lbl { font-family: "MedievalSharp", serif; font-size: 13px; color: var(--umber); margin-right: 6px; }
+
+/* ---------- stats ---------- */
+#stats {
+  grid-area: stats; display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: center;
+  padding: 5px 16px; border-bottom: var(--b); background: var(--ink); color: var(--vellum);
+  font-family: "MedievalSharp", serif; font-size: 14px;
+}
+#stats b { color: #f6c46b; font-weight: normal; }
+#stats .rej b { color: #ff9c6e; }
+#stats .sp { flex: 1; }
+
+/* ---------- sidebar ---------- */
+aside {
+  grid-area: side; overflow-y: auto; border-right: var(--b); padding: 10px 12px 40px;
+  background: var(--vellum) var(--noise);
+}
+.facet { border: var(--b); margin-bottom: 12px; background: var(--vellum); }
+.facet h3 {
+  margin: 0; padding: 4px 8px; font: 400 16px "MedievalSharp", serif;
+  background: var(--parch); border-bottom: var(--b); display: flex; justify-content: space-between;
+  cursor: pointer; user-select: none;
+}
+.facet h3 small { font-size: 12px; color: var(--rubric); cursor: pointer; }
+.facet .opts { max-height: 260px; overflow-y: auto; padding: 4px 0; }
+.facet.collapsed .opts, .facet.collapsed .ffilter { display: none; }
+.facet .ffilter { width: calc(100% - 12px); margin: 6px; padding: 3px 6px; border: 1px solid var(--umber);
+  background: var(--vellum); font: 14px "IM Fell English", serif; }
+.opt {
+  display: flex; align-items: center; gap: 6px; padding: 1px 8px; cursor: pointer; font-size: 15px;
+}
+.opt:hover { background: var(--parch); }
+.opt input { accent-color: var(--rubric); margin: 0; }
+.opt .n { margin-left: auto; font: 12px "MedievalSharp", serif; color: var(--umber); }
+.opt.zero { opacity: .45; }
+.opt span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- grid ---------- */
+main { grid-area: main; overflow-y: auto; position: relative; }
+#grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell, 150px), 1fr));
+  gap: 10px; padding: 12px 16px 80px;
+}
+.card {
+  border: var(--b); background: var(--vellum); cursor: pointer; position: relative;
+  content-visibility: auto; contain-intrinsic-size: auto 190px;
+}
+.card .th { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 6px; overflow: hidden; }
+.card img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.card .cap {
+  border-top: var(--b); padding: 1px 6px; font-size: 13px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; background: var(--vellum);
+}
+.card .cap b { font: 400 13px "MedievalSharp", serif; color: var(--rubric); }
+.card.sel { outline: 3px solid var(--rubric); outline-offset: 1px; }
+.card.sel::after {
+  content: "✓"; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; display: grid; place-items: center;
+  background: var(--rubric); color: var(--vellum); font: 14px "MedievalSharp"; border: 2px solid var(--ink);
+}
+.card.focus { outline: 3px dashed var(--ink); outline-offset: 3px; }
+.card.rej .th::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(to top right, transparent calc(50% - 2px), var(--rubric) calc(50% - 2px), var(--rubric) calc(50% + 2px), transparent calc(50% + 2px)),
+              linear-gradient(to top left, transparent calc(50% - 2px), var(--rubric) calc(50% - 2px), var(--rubric) calc(50% + 2px), transparent calc(50% + 2px));
+}
+.card.rej { border-color: var(--rubric); }
+.card.rej img { opacity: .5; }
+.card.rej .cap { background: var(--rubric); color: var(--vellum); }
+.card.rej .cap b { color: var(--vellum); }
+
+/* backgrounds (thumb + detail preview) */
+.bg-check .th, .bg-check .preview {
+  background: repeating-conic-gradient(#d8d0c0 0 25%, #f7f3ea 0 50%) 0 0 / 16px 16px;
+}
+.bg-parch .th, .bg-parch .preview { background: var(--parch) var(--noise); }
+.bg-parch .th img, .bg-parch .preview img { mix-blend-mode: multiply; }
+.bg-ink .th, .bg-ink .preview { background: var(--ink); }
+
+#empty { padding: 60px; text-align: center; font-size: 22px; color: var(--umber); display: none; }
+#loading { padding: 60px; text-align: center; font: 22px "MedievalSharp"; }
+
+/* ---------- detail ---------- */
+#detail {
+  position: fixed; top: 0; right: 0; bottom: 0; width: var(--detail); max-width: 100vw; z-index: 20;
+  background: var(--vellum) var(--noise); border-left: var(--b); display: none; flex-direction: column;
+}
+#detail.open { display: flex; }
+#detail .dh { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: var(--b); background: var(--parch); }
+#detail .dh h2 { margin: 0; font: 400 30px/1 "Jacquard 24", serif; }
+#detail .body { overflow-y: auto; padding: 12px; }
+.preview { border: var(--b); height: 360px; display: flex; align-items: center; justify-content: center; padding: 10px; }
+.preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+dl { display: grid; grid-template-columns: 100px 1fr; gap: 4px 10px; margin: 12px 0; font-size: 15px; }
+dt { font: 13px "MedievalSharp"; color: var(--umber); padding-top: 2px; }
+dd { margin: 0; word-break: break-word; }
+.credit { border: var(--b); padding: 8px; font-size: 14px; font-style: italic; background: var(--vellum); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btns a.button { text-decoration: none; }
+.btns .button { display: inline-block; background: var(--parch); color: var(--ink); border: var(--b); padding: 4px 10px; font: 14px "MedievalSharp"; }
+.btns .button:hover { background: var(--tan); }
+.nav { display: flex; justify-content: space-between; margin-top: 14px; }
+
+/* ---------- selection / review bars ---------- */
+.bar {
+  position: fixed; left: calc(var(--side) + 16px); bottom: 14px; z-index: 15; display: none; gap: 10px; align-items: center;
+  background: var(--ink); color: var(--vellum); padding: 8px 12px; border: var(--b); font-family: "MedievalSharp"; font-size: 14px;
+}
+.bar.show { display: flex; }
+.bar button { background: var(--vellum); }
+#reviewbar { left: auto; right: 16px; }
+body.detail-open #reviewbar { right: calc(var(--detail) + 16px); }
+kbd { border: 1px solid var(--vellum); padding: 0 5px; font-size: 12px; }
+#toast {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 50; display: none;
+  background: var(--rubric); color: var(--vellum); padding: 6px 14px; border: var(--b); font-family: "MedievalSharp";
+}
+#help { font-size: 13px; color: var(--umber); padding: 0 2px; }
+#help kbd { border-color: var(--umber); }
+
+@media (max-width: 820px) {
+  body { grid-template-columns: 1fr; grid-template-areas: "head" "stats" "main"; }
+  aside { display: none; position: fixed; inset: 0; z-index: 30; border: 0; }
+  body.filters-open aside { display: block; }
+  #filtersBtn { display: inline-block !important; }
+  .bar { left: 10px; }
+}
+#filtersBtn { display: none; }
+</style>
+</head>
+<body class="bg-parch">
+<header>
+  <h1>Manuscript <span>Asset</span> Browser</h1>
+  <div class="search"><input id="q" type="search" placeholder="Search label, manuscript, filename…  ( / )" autocomplete="off"></div>
+  <div class="tools">
+    <button id="filtersBtn">Filters</button>
+    <span class="lbl">Ground</span>
+    <div class="group" id="bgGroup">
+      <button data-bg="check" title="Checkerboard">Chequer</button>
+      <button data-bg="parch" title="Parchment">Parchment</button>
+      <button data-bg="ink" title="Dark ink">Ink</button>
+    </div>
+    <span class="lbl">Size</span>
+    <div class="group" id="sizeGroup">
+      <button data-size="110">S</button><button data-size="150">M</button><button data-size="220">L</button>
+    </div>
+    <button id="reviewBtn" title="Review mode (R)">Review</button>
+  </div>
+</header>
+<div id="stats"></div>
+<aside id="side">
+  <div id="facets"></div>
+  <button id="clearBtn" style="width:100%">Clear all filters</button>
+  <p id="help">
+    Click: details · <kbd>Shift</kbd>-click: range select · <kbd>Ctrl/⌘</kbd>-click: toggle select<br>
+    <kbd>/</kbd> search · <kbd>R</kbd> review mode · <kbd>Esc</kbd> close
+  </p>
+</aside>
+<main id="main">
+  <div id="loading">Loading manifest…</div>
+  <div id="grid"></div>
+  <div id="empty">No assets match these filters.</div>
+</main>
+
+<section id="detail" aria-label="Asset details">
+  <div class="dh"><h2 id="dTitle">Asset</h2><button id="dClose" title="Close (Esc)">✕</button></div>
+  <div class="body">
+    <div class="preview"><img id="dImg" alt=""></div>
+    <dl id="dMeta"></dl>
+    <div class="credit" id="dCredit"></div>
+    <div class="btns">
+      <button id="bPath">Copy relative path</button>
+      <button id="bCredit">Copy credit</button>
+      <a class="button" id="bDl" download>Download PNG</a>
+      <a class="button" id="bSrc" target="_blank" rel="noopener">Source ↗</a>
+      <button id="bRej">Mark reject</button>
+    </div>
+    <div class="nav"><button id="dPrev">← Prev (K)</button><button id="dNext">Next (J) →</button></div>
+  </div>
+</section>
+
+<div class="bar" id="selbar">
+  <span id="selCount">0 selected</span>
+  <button id="zipBtn">Download selected as zip</button>
+  <button id="selAllBtn">Select all shown</button>
+  <button id="selClear">Clear</button>
+</div>
+<div class="bar" id="reviewbar">
+  <span>Review: <kbd>J</kbd>/<kbd>K</kbd> move · <kbd>X</kbd> reject · <kbd>U</kbd> undo · <kbd>Enter</kbd> details</span>
+  <select id="reviewShow" class="ui" style="font-size:13px">
+    <option value="all">Show all</option><option value="marked">Marked only</option><option value="unmarked">Unmarked only</option>
+  </select>
+  <button id="exportBtn">Export rejects.txt</button>
+  <button id="clearMarks">Clear marks</button>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const ROOT = "../";                         // manifest + assets live one level up
+const LS_REJ = "msAssets.rejects.v1";
+const LS_BG = "msAssets.bg";
+const LS_SIZE = "msAssets.size";
+const FACETS = [
+  { key: "category",   title: "Category" },
+  { key: "label",      title: "Label" },
+  { key: "manuscript", title: "Manuscript", filter: true },
+  { key: "century",    title: "Century" },
+];
+const CAT_ORDER = ["animals", "creatures", "people", "armour-weapons", "items", "nature", "buildings-ships", "frames", "map-markers", "misc"];
+
+const $ = (s) => document.querySelector(s);
+const state = {
+  all: [], shown: [], cards: new Map(),
+  sel: new Set(), anchor: -1,
+  filters: Object.fromEntries(FACETS.map(f => [f.key, new Set()])),
+  q: "", review: false, reviewShow: "all", focus: -1, detail: -1,
+  rejects: new Set(JSON.parse(localStorage.getItem(LS_REJ) || "[]")),
+  undo: [],
+};
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = "none", 1600);
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function saveRejects() { localStorage.setItem(LS_REJ, JSON.stringify([...state.rejects])); }
+
+// ---------- load ----------
+async function load() {
+  let data;
+  try {
+    const r = await fetch(ROOT + "manifest.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error(r.status + " " + r.statusText);
+    data = await r.json();
+  } catch (e) {
+    $("#loading").innerHTML = `Could not load <code>manifest.json</code> (${esc(e.message)}).<br>
+      Serve the <i>manuscript-assets</i> folder with <code>python -m http.server</code> (or <code>serve.sh</code>) and open <code>/browser/</code>.`;
+    return;
+  }
+  state.all = (data.assets || data).map((a, i) => ({
+    ...a, idx: i,
+    _search: `${a.label} ${a.manuscript} ${a.file} ${a.category} ${a.folio || ""} ${a.title || ""}`.toLowerCase(),
+  }));
+  // forget marks for assets that no longer exist (already applied)
+  const files = new Set(state.all.map(a => a.file));
+  for (const f of [...state.rejects]) {          // carry marks over to renamed files
+    const to = (data.renamed || {})[f];
+    if (!files.has(f) && to) state.rejects.add(to);
+  }
+  for (const f of [...state.rejects]) if (!files.has(f)) state.rejects.delete(f);
+  saveRejects();
+  buildCards();
+  $("#loading").remove();
+  apply();
+}
+
+function buildCards() {
+  for (const a of state.all) {
+    const el = document.createElement("div");
+    el.className = "card";
+    el.dataset.idx = a.idx;
+    el.title = `${a.label} — ${a.manuscript}${a.folio ? ", " + a.folio : ""}\n${a.file}`;
+    el.innerHTML = `<div class="th"><img loading="lazy" decoding="async" src="${ROOT + esc(a.thumb)}" alt="${esc(a.label)}"></div>
+      <div class="cap"><b>${esc(a.label)}</b> · ${esc(a.manuscript)}</div>`;
+    if (state.rejects.has(a.file)) el.classList.add("rej");
+    state.cards.set(a.idx, el);
+  }
+}
+
+// ---------- filtering ----------
+function facetValue(a, key) { return a[key] ?? "unknown"; }
+
+function apply() {
+  const q = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const active = FACETS.filter(f => state.filters[f.key].size);
+  const counts = Object.fromEntries(FACETS.map(f => [f.key, new Map()]));
+  const shown = [];
+  for (const a of state.all) {
+    if (q.length && !q.every(t => a._search.includes(t))) continue;
+    if (state.review && state.reviewShow !== "all") {
+      const m = state.rejects.has(a.file);
+      if ((state.reviewShow === "marked") !== m) continue;
+    }
+    let failKey = null, fails = 0;
+    for (const f of active) {
+      if (!state.filters[f.key].has(facetValue(a, f.key))) { fails++; failKey = f.key; if (fails > 1) break; }
+    }
+    if (fails > 1) continue;
+    // faceted counts: each facet counts items passing every *other* facet
+    for (const f of FACETS) {
+      if (fails === 1 && f.key !== failKey) continue;
+      const v = facetValue(a, f.key), m = counts[f.key];
+      m.set(v, (m.get(v) || 0) + 1);
+    }
+    if (fails === 0) shown.push(a);
+  }
+  state.shown = shown;
+  renderFacets(counts);
+  renderGrid();
+  renderStats();
+}
+
+function sortedValues(key) {
+  const vals = new Map();
+  for (const a of state.all) { const v = facetValue(a, key); vals.set(v, (vals.get(v) || 0) + 1); }
+  let arr = [...vals.keys()];
+  if (key === "category") arr.sort((x, y) => CAT_ORDER.indexOf(x) - CAT_ORDER.indexOf(y));
+  else if (key === "century") arr.sort((x, y) => parseInt(x) - parseInt(y));
+  else arr.sort((x, y) => vals.get(y) - vals.get(x) || x.localeCompare(y));
+  return arr;
+}
+
+const facetEls = {};
+function renderFacets(counts) {
+  const host = $("#facets");
+  for (const f of FACETS) {
+    let box = facetEls[f.key];
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "facet";
+      box.innerHTML = `<h3><span>${f.title}</span><small data-clear>clear</small></h3>
+        ${f.filter ? `<input class="ffilter" placeholder="Filter ${f.title.toLowerCase()}s…">` : ""}
+        <div class="opts"></div>`;
+      box.querySelector("h3").addEventListener("click", (e) => {
+        if (e.target.matches("[data-clear]")) { state.filters[f.key].clear(); apply(); return; }
+        box.classList.toggle("collapsed");
+      });
+      const ff = box.querySelector(".ffilter");
+      if (ff) ff.addEventListener("input", () => {
+        const t = ff.value.toLowerCase();
+        box.querySelectorAll(".opt").forEach(o => o.style.display = o.dataset.v.toLowerCase().includes(t) ? "" : "none");
+      });
+      box.querySelector(".opts").addEventListener("change", (e) => {
+        const v = e.target.closest(".opt").dataset.v;
+        e.target.checked ? state.filters[f.key].add(v) : state.filters[f.key].delete(v);
+        apply();
+      });
+      host.appendChild(box);
+      facetEls[f.key] = box;
+      box._values = sortedValues(f.key);
+      box.querySelector(".opts").innerHTML = box._values.map(v =>
+        `<label class="opt" data-v="${esc(v)}"><input type="checkbox"><span class="t">${esc(v)}</span><span class="n"></span></label>`).join("");
+    }
+    const sel = state.filters[f.key];
+    box.querySelector("[data-clear]").style.visibility = sel.size ? "visible" : "hidden";
+    box.querySelectorAll(".opt").forEach(o => {
+      const v = o.dataset.v, n = counts[f.key].get(v) || 0;
+      o.querySelector(".n").textContent = n;
+      o.querySelector("input").checked = sel.has(v);
+      o.classList.toggle("zero", n === 0 && !sel.has(v));
+    });
+  }
+}
+
+function renderGrid() {
+  const grid = $("#grid");
+  const frag = document.createDocumentFragment();
+  for (const a of state.shown) {
+    const el = state.cards.get(a.idx);
+    el.classList.toggle("sel", state.sel.has(a.idx));
+    frag.appendChild(el);
+  }
+  grid.replaceChildren(frag);
+  $("#empty").style.display = state.shown.length ? "none" : "block";
+  if (state.focus >= state.shown.length) state.focus = state.shown.length - 1;
+  updateFocus(false);
+}
+
+function renderStats() {
+  const byCat = new Map();
+  for (const a of state.all) byCat.set(a.category, (byCat.get(a.category) || 0) + 1);
+  const cats = CAT_ORDER.filter(c => byCat.has(c)).concat([...byCat.keys()].filter(c => !CAT_ORDER.includes(c)));
+  $("#stats").innerHTML =
+    `<span><b>${state.all.length}</b> assets</span>` +
+    cats.map(c => `<span>${esc(c)} <b>${byCat.get(c)}</b></span>`).join("") +
+    `<span class="sp"></span><span>showing <b>${state.shown.length}</b></span>` +
+    (state.sel.size ? `<span>selected <b>${state.sel.size}</b></span>` : "") +
+    `<span class="rej">marked for rejection <b>${state.rejects.size}</b></span>`;
+  $("#selbar").classList.toggle("show", state.sel.size > 0);
+  $("#selCount").textContent = `${state.sel.size} selected`;
+}
+
+// ---------- selection ----------
+$("#grid").addEventListener("click", (e) => {
+  const card = e.target.closest(".card");
+  if (!card) return;
+  const idx = +card.dataset.idx;
+  const pos = state.shown.findIndex(a => a.idx === idx);
+  if (e.shiftKey && state.anchor >= 0) {
+    const a0 = state.shown.findIndex(a => a.idx === state.anchor);
+    const [s, t] = a0 < 0 ? [pos, pos] : [Math.min(a0, pos), Math.max(a0, pos)];
+    for (let i = s; i <= t; i++) state.sel.add(state.shown[i].idx);
+    e.preventDefault();
+  } else if (e.metaKey || e.ctrlKey) {
+    state.sel.has(idx) ? state.sel.delete(idx) : state.sel.add(idx);
+    state.anchor = idx;
+  } else {
+    state.anchor = idx;
+    state.focus = pos;
+    updateFocus(false);
+    openDetail(pos);
+    return;
+  }
+  for (const a of state.shown) state.cards.get(a.idx).classList.toggle("sel", state.sel.has(a.idx));
+  renderStats();
+});
+$("#grid").addEventListener("mousedown", (e) => { if (e.shiftKey) e.preventDefault(); });
+$("#selClear").onclick = () => { state.sel.clear(); renderGrid(); renderStats(); };
+$("#selAllBtn").onclick = () => { state.shown.forEach(a => state.sel.add(a.idx)); renderGrid(); renderStats(); };
+
+$("#zipBtn").onclick = async () => {
+  if (!window.JSZip) { toast("JSZip did not load (offline?)"); return; }
+  const items = state.all.filter(a => state.sel.has(a.idx));
+  const zip = new JSZip();
+  const btn = $("#zipBtn"); btn.disabled = true;
+  let credits = "Credits for the assets in this archive\n\n";
+  let done = 0;
+  for (const a of items) {
+    btn.textContent = `Zipping ${++done}/${items.length}…`;
+    const r = await fetch(ROOT + a.file);
+    zip.file(a.file, await r.blob());
+    credits += `${a.file}\n  ${a.credit}\n\n`;
+  }
+  zip.file("CREDITS.txt", credits);
+  const blob = await zip.generateAsync({ type: "blob" });
+  downloadBlob(blob, `manuscript-assets-${items.length}.zip`);
+  btn.textContent = "Download selected as zip"; btn.disabled = false;
+};
+
+function downloadBlob(blob, name) {
+  const u = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement("a"), { href: u, download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 2000);
+}
+
+// ---------- detail ----------
+function openDetail(pos) {
+  if (pos < 0 || pos >= state.shown.length) return;
+  state.detail = pos;
+  const a = state.shown[pos];
+  $("#dTitle").textContent = a.label.charAt(0).toUpperCase() + a.label.slice(1);
+  $("#dImg").src = ROOT + a.file;
+  $("#dImg").alt = a.label;
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "";
+  $("#dMeta").innerHTML =
+    row("File", `<code>${esc(a.file)}</code>`) +
+    row("Size", `${a.width} × ${a.height} px`) +
+    row("Category", esc(a.category)) +
+    row("Manuscript", esc(a.manuscript)) +
+    row("Folio", esc(a.folio)) +
+    row("Date", esc(a.date) + (a.century && a.century !== "unknown" ? ` <small>(${esc(a.century)} c.)</small>` : "")) +
+    row("Artist", esc(a.author)) +
+    row("Source file", esc(a.title)) +
+    row("License", esc(a.license)) +
+    row("Scores", a.detection_score != null ? `detect ${a.detection_score} · mask ${a.mask_score}` : "");
+  $("#dCredit").textContent = a.credit;
+  $("#bDl").href = ROOT + a.file;
+  $("#bDl").setAttribute("download", a.file.split("/").pop());
+  $("#bSrc").href = a.source_url;
+  $("#bRej").textContent = state.rejects.has(a.file) ? "Unmark reject" : "Mark reject";
+  $("#detail").classList.add("open");
+  document.body.classList.add("detail-open");
+}
+function closeDetail() { $("#detail").classList.remove("open"); document.body.classList.remove("detail-open"); state.detail = -1; }
+$("#dClose").onclick = closeDetail;
+$("#dPrev").onclick = () => move(-1);
+$("#dNext").onclick = () => move(1);
+async function copy(text, what) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = Object.assign(document.createElement("textarea"), { value: text }); document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  toast(`${what} copied`);
+}
+$("#bPath").onclick = () => copy(state.shown[state.detail].file, "Path");
+$("#bCredit").onclick = () => copy(state.shown[state.detail].credit, "Credit");
+$("#bRej").onclick = () => { toggleReject(state.shown[state.detail]); openDetail(state.detail); };
+
+// ---------- review ----------
+function toggleReject(a, force) {
+  const was = state.rejects.has(a.file);
+  const now = force ?? !was;
+  if (now === was) return;
+  now ? state.rejects.add(a.file) : state.rejects.delete(a.file);
+  state.undo.push({ file: a.file, idx: a.idx, was });
+  if (state.undo.length > 500) state.undo.shift();
+  state.cards.get(a.idx).classList.toggle("rej", now);
+  saveRejects();
+  renderStats();
+}
+function undo() {
+  const u = state.undo.pop();
+  if (!u) { toast("Nothing to undo"); return; }
+  u.was ? state.rejects.add(u.file) : state.rejects.delete(u.file);
+  state.cards.get(u.idx).classList.toggle("rej", u.was);
+  saveRejects();
+  const pos = state.shown.findIndex(a => a.idx === u.idx);
+  if (pos >= 0) { state.focus = pos; updateFocus(true); if (state.detail >= 0) openDetail(pos); }
+  renderStats();
+  toast(`Undone: ${u.file.split("/").pop()}`);
+}
+function updateFocus(scroll) {
+  document.querySelectorAll(".card.focus").forEach(c => c.classList.remove("focus"));
+  if (!state.review || state.focus < 0 || !state.shown[state.focus]) return;
+  const el = state.cards.get(state.shown[state.focus].idx);
+  el.classList.add("focus");
+  if (scroll) el.scrollIntoView({ block: "nearest" });
+}
+function move(d) {
+  if (!state.shown.length) return;
+  const cur = state.detail >= 0 ? state.detail : state.focus;
+  const n = Math.max(0, Math.min(state.shown.length - 1, (cur < 0 ? -1 : cur) + d));
+  state.focus = n;
+  updateFocus(true);
+  if (state.detail >= 0) openDetail(n);
+}
+function setReview(on) {
+  state.review = on;
+  $("#reviewBtn").classList.toggle("on", on);
+  $("#reviewbar").classList.toggle("show", on);
+  if (on && state.focus < 0) state.focus = 0;
+  if (!on && state.reviewShow !== "all") { state.reviewShow = "all"; $("#reviewShow").value = "all"; apply(); }
+  updateFocus(true);
+}
+$("#reviewBtn").onclick = () => setReview(!state.review);
+$("#reviewShow").onchange = (e) => { state.reviewShow = e.target.value; state.focus = 0; apply(); };
+$("#exportBtn").onclick = () => {
+  const list = [...state.rejects].sort();
+  if (!list.length) { toast("No assets marked"); return; }
+  const txt = `# rejects.txt — exported ${new Date().toISOString()}\n# ${list.length} assets. Put this file in manuscript-assets/ and run:\n#   python clean.py --apply-rejects\n` + list.join("\n") + "\n";
+  downloadBlob(new Blob([txt], { type: "text/plain" }), "rejects.txt");
+};
+$("#clearMarks").onclick = () => {
+  if (!state.rejects.size || !confirm(`Clear all ${state.rejects.size} reject marks?`)) return;
+  for (const a of state.all) if (state.rejects.has(a.file)) { state.undo.push({ file: a.file, idx: a.idx, was: true }); state.cards.get(a.idx).classList.remove("rej"); }
+  state.rejects.clear(); saveRejects(); renderStats();
+};
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, select, textarea")) {
+    if (e.key === "Escape") e.target.blur();
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "/") { e.preventDefault(); $("#q").focus(); return; }
+  if (k === "escape") { if (state.detail >= 0) closeDetail(); else if (state.sel.size) { state.sel.clear(); renderGrid(); renderStats(); } return; }
+  if (k === "r") { setReview(!state.review); return; }
+  const reviewing = state.review || state.detail >= 0;
+  if (!reviewing) return;
+  if (k === "j" || e.key === "ArrowRight") { e.preventDefault(); move(1); }
+  else if (k === "k" || e.key === "ArrowLeft") { e.preventDefault(); move(-1); }
+  else if (k === "x") {
+    const pos = state.detail >= 0 ? state.detail : state.focus;
+    const a = state.shown[pos];
+    if (!a) return;
+    toggleReject(a);
+    if (state.detail >= 0) openDetail(pos);
+    if (state.rejects.has(a.file)) move(1);   // marking advances; unmarking stays
+  }
+  else if (k === "u") undo();
+  else if (e.key === "Enter" && state.focus >= 0) openDetail(state.focus);
+});
+
+// ---------- toolbar ----------
+function setBg(bg) {
+  document.body.classList.remove("bg-check", "bg-parch", "bg-ink");
+  document.body.classList.add("bg-" + bg);
+  document.querySelectorAll("#bgGroup button").forEach(b => b.classList.toggle("on", b.dataset.bg === bg));
+  localStorage.setItem(LS_BG, bg);
+}
+function setSize(px) {
+  document.documentElement.style.setProperty("--cell", px + "px");
+  document.querySelectorAll("#sizeGroup button").forEach(b => b.classList.toggle("on", b.dataset.size === String(px)));
+  localStorage.setItem(LS_SIZE, px);
+}
+$("#bgGroup").onclick = (e) => e.target.dataset.bg && setBg(e.target.dataset.bg);
+$("#sizeGroup").onclick = (e) => e.target.dataset.size && setSize(e.target.dataset.size);
+let qTimer;
+$("#q").addEventListener("input", (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.q = e.target.value; state.focus = 0; apply(); }, 120); });
+$("#clearBtn").onclick = () => { FACETS.forEach(f => state.filters[f.key].clear()); state.q = ""; $("#q").value = ""; apply(); };
+$("#filtersBtn").onclick = () => document.body.classList.toggle("filters-open");
+
+setBg(localStorage.getItem(LS_BG) || "parch");
+setSize(localStorage.getItem(LS_SIZE) || 150);
+load();
+</script>
+</body>
+</html>
