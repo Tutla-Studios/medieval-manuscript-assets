@@ -24,4 +24,5 @@ fill() {
   fi
   echo "assets: all ready"
 }
-(fill || echo "assets: gave up, restart the container to try again") &
+# The lock keeps the old and the new container apart while a deployment swaps them.
+(exec 9>/data/lock; flock 9; fill || echo "assets: gave up, restart the container to try again") &
