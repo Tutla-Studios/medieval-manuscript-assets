@@ -63,7 +63,7 @@ const PAPERS = {
   oxblood: { name: 'Oxblood', base: '#6b1f1a', spot: '#3a0e0b', light: '#8a2c24', dark: true },
   none: { name: 'Transparent', base: null },
 };
-const FRAMES = { none: 'No border', rule: 'Single line', double: 'Double line', map: "Mapmaker's border", manuscript: 'Painted manuscript' };
+const FRAMES = { none: 'No border', rule: 'Single line', double: 'Double line', map: "Mapmaker's border", manuscript: 'Painted manuscript', vines: 'Gilded vines', gothic: 'Gothic tracery' };
 const SIZES = [
   ['map', 'Map, landscape', 2400, 1600], ['page', 'Page, portrait', 1600, 2200], ['square', 'Square post', 2048, 2048],
   ['hd', 'Video thumbnail', 1920, 1080], ['banner', 'Wide banner', 3000, 1000], ['phone', 'Phone wallpaper', 1170, 2532], ['pin', 'Pinterest pin', 1000, 1500],
@@ -179,6 +179,9 @@ const GLYPHS = {
   pine: { name: 'Pine', w: 36, h: 60 }, town: { name: 'Town', w: 90, h: 64 }, keep: { name: 'Castle', w: 70, h: 80 }, church: { name: 'Church', w: 50, h: 70 },
   wave: { name: 'Waves', w: 60, h: 22 }, tuft: { name: 'Grass tuft', w: 30, h: 20 }, rocks: { name: 'Rocks', w: 60, h: 34 }, compass: { name: 'Compass rose', w: 220, h: 220 },
   camp: { name: 'Tent', w: 50, h: 40 }, mill: { name: 'Windmill', w: 50, h: 70 }, cross: { name: 'Wayside cross', w: 20, h: 40 }, battle: { name: 'Crossed swords', w: 50, h: 50 },
+  village: { name: 'Village', w: 90, h: 60 }, abbey: { name: 'Abbey', w: 90, h: 80 }, tower: { name: 'Round tower', w: 44, h: 90 }, ruin: { name: 'Ruins', w: 80, h: 56 }, bridge: { name: 'Bridge', w: 100, h: 40 },
+  cog: { name: 'Ship', w: 80, h: 80 }, serpent: { name: 'Sea serpent', w: 140, h: 70 }, port: { name: 'Harbour', w: 40, h: 50 }, skull: { name: 'Danger', w: 50, h: 50 }, stones: { name: 'Standing stones', w: 90, h: 50 },
+  cave: { name: 'Cave', w: 60, h: 40 }, mine: { name: 'Mine', w: 50, h: 50 }, shield: { name: 'Coat of arms', w: 56, h: 66 },
 };
 function jit(r, a) { return (r() - .5) * 2 * a; }
 function drawGlyph(x, g, w, h, r, ink, fill, col) {
@@ -250,6 +253,68 @@ function drawGlyph(x, g, w, h, r, ink, fill, col) {
     case 'mill': { x.fillStyle = fill; x.beginPath(); x.moveTo(-w * .18, B); x.lineTo(-w * .12, T + h * .35); x.lineTo(w * .12, T + h * .35); x.lineTo(w * .18, B); x.closePath(); x.fill(); x.stroke(); x.beginPath(); x.moveTo(-w * .16, T + h * .35); x.lineTo(0, T + h * .22); x.lineTo(w * .16, T + h * .35); x.fillStyle = col || '#b2543d'; x.fill(); x.stroke(); const hy = T + h * .3, a0 = r(); for (let i = 0; i < 4; i++) { const a = a0 + i * Math.PI / 2; x.save(); x.translate(0, hy); x.rotate(a); x.beginPath(); x.rect(-w * .05, -h * .42, w * .1, h * .36); x.fillStyle = fill; x.fill(); x.stroke(); x.restore(); } break; }
     case 'cross': { x.lineWidth = lw * 1.6; x.beginPath(); x.moveTo(0, B); x.lineTo(0, T); x.moveTo(-w * .4, T + h * .25); x.lineTo(w * .4, T + h * .25); x.stroke(); break; }
     case 'battle': { x.lineWidth = lw * 1.8; for (const s of [-1, 1]) { x.save(); x.rotate(s * Math.PI / 4); x.beginPath(); x.moveTo(0, B); x.lineTo(0, T); x.moveTo(-w * .18, B - h * .22); x.lineTo(w * .18, B - h * .22); x.stroke(); x.restore(); } break; }
+    case 'village': { // thatched cottages round a green
+      const thatch = col || '#c79a4a'; const hs = [[-w * .28, B - h * .2, w * .26], [w * .05, B - h * .35, w * .24], [w * .3, B - h * .12, w * .26], [-w * .02, B - h * .02, w * .22]].sort((a, b) => a[1] - b[1]);
+      for (const [hx, hy, hw] of hs) { const hh = hw * .55; x.fillStyle = fill; x.beginPath(); x.rect(hx - hw / 2, hy - hh, hw, hh); x.fill(); x.stroke(); x.beginPath(); x.moveTo(hx - hw * .62, hy - hh); x.quadraticCurveTo(hx - hw * .3, hy - hh - hw * .62, hx, hy - hh - hw * .66); x.quadraticCurveTo(hx + hw * .3, hy - hh - hw * .62, hx + hw * .62, hy - hh); x.closePath(); const g = x.createLinearGradient(hx - hw, 0, hx + hw, 0); g.addColorStop(0, shade(thatch, .2)); g.addColorStop(1, shade(thatch, -.3)); x.fillStyle = g; x.fill(); x.stroke(); x.lineWidth = lw * .5; x.beginPath(); for (let k = 0; k < 4; k++) { const tx = hx - hw * .4 + k * hw * .27; x.moveTo(tx, hy - hh - hw * .05); x.lineTo(tx + hw * .08, hy - hh - hw * .4); } x.stroke(); x.lineWidth = lw; x.fillStyle = ink; x.fillRect(hx - hw * .1, hy - hh * .55, hw * .2, hh * .55); }
+      break;
+    }
+    case 'abbey': { // a church with a cloister and a spire
+      const roof = col || '#6d7a8c', g = x.createLinearGradient(L, 0, R, 0); g.addColorStop(0, fill); g.addColorStop(1, shade(fill === '#ffffff' ? '#e9dcc0' : fill, -.15));
+      x.fillStyle = g; x.beginPath(); x.rect(L + w * .08, B - h * .38, w * .62, h * .38); x.fill(); x.stroke(); x.beginPath(); x.moveTo(L + w * .02, B - h * .38); x.lineTo(L + w * .39, B - h * .6); x.lineTo(L + w * .76, B - h * .38); x.closePath(); x.fillStyle = roof; x.fill(); x.stroke();
+      x.fillStyle = g; x.beginPath(); x.rect(w * .2, T + h * .3, w * .2, h * .7); x.fill(); x.stroke(); x.beginPath(); x.moveTo(w * .16, T + h * .3); x.lineTo(w * .3, T); x.lineTo(w * .44, T + h * .3); x.closePath(); x.fillStyle = roof; x.fill(); x.stroke();
+      x.fillStyle = ink; for (let k = 0; k < 4; k++) { x.beginPath(); const ax = L + w * .16 + k * w * .14; x.moveTo(ax, B - h * .08); x.lineTo(ax, B - h * .22); x.arc(ax + w * .035, B - h * .22, w * .035, Math.PI, 0); x.lineTo(ax + w * .07, B - h * .08); x.fill(); }
+      x.beginPath(); x.arc(w * .3, T + h * .42, w * .05, 0, TAU); x.fillStyle = '#d6aa3e'; x.fill(); x.stroke(); break;
+    }
+    case 'tower': { // a round tower with a conical roof
+      const roof = col || '#b2543d', tw = w * .5, g = x.createLinearGradient(-tw / 2, 0, tw / 2, 0); g.addColorStop(0, shade(fill === '#ffffff' ? '#efe4cc' : fill, -.1)); g.addColorStop(.4, fill); g.addColorStop(1, shade(fill === '#ffffff' ? '#d8c7a3' : fill, -.3));
+      x.fillStyle = g; x.beginPath(); x.moveTo(-tw / 2, B); x.lineTo(-tw / 2, T + h * .35); x.lineTo(tw / 2, T + h * .35); x.lineTo(tw / 2, B); x.quadraticCurveTo(0, B + h * .05, -tw / 2, B); x.fill(); x.stroke();
+      x.lineWidth = lw * .5; x.beginPath(); for (let yy = T + h * .45; yy < B; yy += h * .09) { x.moveTo(-tw / 2, yy); x.quadraticCurveTo(0, yy + h * .03, tw / 2, yy); } x.stroke(); x.lineWidth = lw;
+      x.beginPath(); x.moveTo(-tw * .62, T + h * .35); x.lineTo(0, T); x.lineTo(tw * .62, T + h * .35); x.quadraticCurveTo(0, T + h * .42, -tw * .62, T + h * .35); const rg = x.createLinearGradient(-tw, 0, tw, 0); rg.addColorStop(0, shade(roof, .2)); rg.addColorStop(1, shade(roof, -.35)); x.fillStyle = rg; x.fill(); x.stroke();
+      x.fillStyle = ink; x.fillRect(-tw * .08, T + h * .5, tw * .16, h * .1); x.fillRect(-tw * .08, T + h * .7, tw * .16, h * .1); x.beginPath(); x.moveTo(0, T); x.lineTo(0, T - h * .1); x.lineTo(tw * .3, T - h * .06); x.lineTo(0, T - h * .02); x.fillStyle = '#9e2f28'; x.fill(); break;
+    }
+    case 'ruin': { // broken walls
+      x.fillStyle = fill; x.beginPath(); x.moveTo(L + w * .1, B); x.lineTo(L + w * .1, T + h * .3); x.lineTo(L + w * .2, T + h * .25); x.lineTo(L + w * .28, T + h * .45); x.lineTo(L + w * .36, T + h * .4); x.lineTo(L + w * .4, B - h * .3); x.lineTo(w * .05, B - h * .35); x.lineTo(w * .15, T + h * .1); x.lineTo(w * .28, T + h * .2); x.lineTo(w * .33, B - h * .45); x.lineTo(R - w * .1, B - h * .25); x.lineTo(R - w * .1, B); x.closePath(); x.fill(); x.stroke();
+      x.fillStyle = ink; x.beginPath(); x.moveTo(L + w * .18, B); x.lineTo(L + w * .18, B - h * .3); x.arc(L + w * .24, B - h * .3, w * .06, Math.PI, 0); x.lineTo(L + w * .3, B); x.fill(); x.beginPath(); x.moveTo(w * .14, B - h * .2); x.lineTo(w * .14, T + h * .45); x.arc(w * .19, T + h * .45, w * .05, Math.PI, 0); x.lineTo(w * .24, B - h * .2); x.fill();
+      x.lineWidth = lw * .6; x.beginPath(); for (let k = 0; k < 5; k++) { const sx = L + w * (.15 + k * .17), sy = B + h * .02; x.moveTo(sx, sy); x.lineTo(sx + w * .05, sy - h * .06); x.lineTo(sx + w * .1, sy); } x.stroke(); break;
+    }
+    case 'bridge': {
+      x.fillStyle = fill; x.beginPath(); x.moveTo(L, B - h * .25); x.quadraticCurveTo(0, T + h * .1, R, B - h * .25); x.lineTo(R, B); x.lineTo(R - w * .16, B); for (let k = 2; k >= 0; k--) { const cx = L + w * (.25 + k * .25); x.lineTo(cx + w * .09, B); x.arc(cx, B, w * .09, 0, Math.PI, true); } x.lineTo(L, B); x.closePath(); x.fill(); x.stroke();
+      x.lineWidth = lw * .6; x.beginPath(); x.moveTo(L + w * .04, B - h * .33); x.quadraticCurveTo(0, T + h * .02, R - w * .04, B - h * .33); x.stroke(); break;
+    }
+    case 'cog': { // a medieval ship with a striped sail
+      const sail = col || '#9e2f28'; x.fillStyle = shade('#8a5a2e', fill === '#ffffff' ? 0 : -.2); x.beginPath(); x.moveTo(L, B - h * .3); x.quadraticCurveTo(L + w * .1, B, 0, B); x.quadraticCurveTo(R - w * .1, B, R, B - h * .32); x.lineTo(R - w * .12, B - h * .32); x.lineTo(L + w * .12, B - h * .3); x.closePath(); x.fill(); x.stroke();
+      x.lineWidth = lw * .5; x.beginPath(); x.moveTo(L + w * .08, B - h * .18); x.quadraticCurveTo(0, B - h * .08, R - w * .08, B - h * .2); x.stroke(); x.lineWidth = lw;
+      x.beginPath(); x.moveTo(0, B - h * .3); x.lineTo(0, T); x.stroke(); x.save(); x.beginPath(); x.moveTo(-w * .3, T + h * .1); x.quadraticCurveTo(-w * .02, T + h * .05, w * .3, T + h * .1); x.quadraticCurveTo(w * .36, T + h * .35, w * .28, B - h * .38); x.lineTo(-w * .28, B - h * .38); x.quadraticCurveTo(-w * .36, T + h * .35, -w * .3, T + h * .1); x.closePath(); x.fillStyle = fill; x.fill(); x.clip(); x.fillStyle = sail; for (let k = -3; k < 3; k++) if (k % 2) x.fillRect(k * w * .1, T, w * .1, h); x.restore();
+      x.beginPath(); x.moveTo(-w * .3, T + h * .1); x.quadraticCurveTo(-w * .02, T + h * .05, w * .3, T + h * .1); x.quadraticCurveTo(w * .36, T + h * .35, w * .28, B - h * .38); x.lineTo(-w * .28, B - h * .38); x.quadraticCurveTo(-w * .36, T + h * .35, -w * .3, T + h * .1); x.stroke();
+      x.beginPath(); x.moveTo(0, T); x.lineTo(w * .14, T + h * .04); x.lineTo(0, T + h * .08); x.fillStyle = '#d6aa3e'; x.fill(); break;
+    }
+    case 'serpent': { // a sea serpent rising out of the waves in loops
+      const sk = col || '#4f7a5a'; x.lineWidth = lw; const humps = [[L + w * .3, .55], [w * .02, .7], [R - w * .22, .5]];
+      for (const [hx, k] of humps) { x.beginPath(); x.moveTo(hx - w * .12, B - h * .12); x.bezierCurveTo(hx - w * .12, B - h * k - h * .1, hx + w * .12, B - h * k - h * .1, hx + w * .12, B - h * .12); x.lineTo(hx + w * .06, B - h * .12); x.bezierCurveTo(hx + w * .06, B - h * k + h * .05, hx - w * .06, B - h * k + h * .05, hx - w * .06, B - h * .12); x.closePath(); const g = x.createLinearGradient(0, T, 0, B); g.addColorStop(0, shade(sk, .25)); g.addColorStop(1, shade(sk, -.3)); x.fillStyle = g; x.fill(); x.stroke(); }
+      const hx = L + w * .08, hy = T + h * .35; x.beginPath(); x.moveTo(hx + w * .12, B - h * .12); x.quadraticCurveTo(hx - w * .02, hy + h * .3, hx + w * .02, hy); x.quadraticCurveTo(hx - w * .1, hy - h * .05, hx - w * .12, hy + h * .08); x.quadraticCurveTo(hx - w * .02, hy + h * .1, hx - w * .02, hy + h * .12); x.quadraticCurveTo(hx + w * .02, hy + h * .4, hx + w * .2, B - h * .12); x.closePath(); x.fillStyle = sk; x.fill(); x.stroke();
+      x.fillStyle = '#d6aa3e'; x.beginPath(); x.arc(hx - w * .01, hy + h * .03, lw * 1.1, 0, TAU); x.fill();
+      x.strokeStyle = shade('#6f9cc2', -.3); x.beginPath(); for (let k = 0; k < 6; k++) { const wx = L + k * w * .19; x.moveTo(wx, B - h * .08); x.quadraticCurveTo(wx + w * .05, B - h * .2, wx + w * .1, B - h * .08); } x.stroke(); break;
+    }
+    case 'port': { // an anchor
+      x.lineWidth = lw * 1.6; x.beginPath(); x.moveTo(0, T + h * .18); x.lineTo(0, B - h * .05); x.moveTo(-w * .25, T + h * .32); x.lineTo(w * .25, T + h * .32); x.moveTo(-w * .38, B - h * .32); x.quadraticCurveTo(-w * .3, B, 0, B - h * .05); x.quadraticCurveTo(w * .3, B, w * .38, B - h * .32); x.stroke();
+      x.beginPath(); x.arc(0, T + h * .1, w * .1, 0, TAU); x.stroke(); x.fillStyle = ink; for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(sd * w * .38, B - h * .32); x.lineTo(sd * w * .46, B - h * .22); x.lineTo(sd * w * .3, B - h * .26); x.fill(); } break;
+    }
+    case 'skull': { // danger
+      x.fillStyle = fill; x.beginPath(); x.arc(0, -h * .08, w * .34, Math.PI * .85, Math.PI * .15); x.lineTo(w * .2, h * .25); x.lineTo(-w * .2, h * .25); x.closePath(); x.fill(); x.stroke(); x.fillStyle = ink;
+      for (const sd of [-1, 1]) { x.beginPath(); x.ellipse(sd * w * .13, -h * .06, w * .09, h * .1, 0, 0, TAU); x.fill(); } x.beginPath(); x.moveTo(0, h * .04); x.lineTo(-w * .04, h * .13); x.lineTo(w * .04, h * .13); x.fill();
+      x.lineWidth = lw * .7; x.beginPath(); for (let k = -2; k <= 2; k++) { x.moveTo(k * w * .06, h * .18); x.lineTo(k * w * .06, h * .25); } x.stroke(); x.lineWidth = lw * 1.4; x.beginPath(); x.moveTo(-w * .42, h * .3); x.lineTo(w * .42, h * .46); x.moveTo(w * .42, h * .3); x.lineTo(-w * .42, h * .46); x.stroke(); break;
+    }
+    case 'stones': { // a ring of standing stones
+      const st = [[-.36, .1, .14, .5], [-.14, -.05, .13, .62], [.1, -.06, .12, .58], [.33, .1, .14, .48], [-.02, .22, .3, .18]];
+      for (const [sx, sy, sw, sh] of st) { const cx = sx * w, by = B - h * .1 + sy * h * .3; x.beginPath(); x.moveTo(cx - sw * w / 2, by); x.lineTo(cx - sw * w * .45, by - sh * h); x.quadraticCurveTo(cx, by - sh * h * 1.08, cx + sw * w * .45, by - sh * h); x.lineTo(cx + sw * w / 2, by); x.closePath(); const g = x.createLinearGradient(cx - sw * w, 0, cx + sw * w, 0); g.addColorStop(0, '#d9d3c4'); g.addColorStop(1, '#8b857a'); x.fillStyle = g; x.fill(); x.stroke(); }
+      break;
+    }
+    case 'cave': { x.fillStyle = fill; x.beginPath(); x.moveTo(L, B); x.quadraticCurveTo(L + w * .1, T + h * .2, 0, T); x.quadraticCurveTo(R - w * .1, T + h * .2, R, B); x.closePath(); x.fill(); x.stroke(); x.save(); x.clip(); x.fillStyle = hex('#8a6a45', .4); x.fillRect(0, T, R, h); x.restore(); x.fillStyle = ink; x.beginPath(); x.moveTo(-w * .2, B); x.quadraticCurveTo(-w * .18, B - h * .55, 0, B - h * .55); x.quadraticCurveTo(w * .18, B - h * .55, w * .2, B); x.fill(); break; }
+    case 'mine': { x.lineWidth = lw * 1.5; for (const sd of [-1, 1]) { x.save(); x.rotate(sd * Math.PI / 4); x.beginPath(); x.moveTo(0, B * .9); x.lineTo(0, T * .9); x.stroke(); x.beginPath(); x.moveTo(-w * .3, T * .8); x.quadraticCurveTo(0, T * 1.05, w * .3, T * .8); x.lineWidth = lw * 2; x.stroke(); x.lineWidth = lw * 1.5; x.restore(); } break; }
+    case 'shield': { // a heraldic shield, quartered
+      const c1 = col || '#9e2f28', path = () => { x.beginPath(); x.moveTo(L + w * .1, T + h * .05); x.lineTo(R - w * .1, T + h * .05); x.lineTo(R - w * .1, T + h * .45); x.quadraticCurveTo(R - w * .12, B - h * .12, 0, B); x.quadraticCurveTo(L + w * .12, B - h * .12, L + w * .1, T + h * .45); x.closePath(); };
+      path(); x.fillStyle = '#d6aa3e'; x.fill(); x.save(); x.clip(); x.fillStyle = c1; x.fillRect(L, T, w / 2, h / 2); x.fillRect(0, 0, w / 2, h / 2); const g = x.createLinearGradient(L, T, R, B); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); x.fillStyle = g; x.fillRect(L, T, w, h); x.restore(); path(); x.lineWidth = lw * 1.3; x.stroke(); break;
+    }
     case 'compass': {
       const R0 = Math.min(w, h) / 2, red = col || '#9e2f28';
       x.beginPath(); x.arc(0, 0, R0 * .72, 0, TAU); x.fillStyle = fill; x.fill(); x.stroke(); x.beginPath(); x.arc(0, 0, R0 * .64, 0, TAU); x.lineWidth = lw * .6; x.stroke(); x.lineWidth = lw;
@@ -271,23 +336,20 @@ const AREAS = {
   hills: { name: 'Hills', col: '#a9a06a', sz: 90 }, water: { name: 'Lake or sea', col: '#7aa3c4', sz: 60 }, field: { name: 'Fields', col: '#d4b468', sz: 10 },
   marsh: { name: 'Marsh', col: '#8f9a5a', sz: 30 }, region: { name: 'Realm', col: '#b5503a', sz: 10 }, land: { name: 'Island', col: '#c9a66d', sz: 10 }, wash: { name: 'Plain wash', col: '#b5503a', sz: 10 },
 };
-const FONTS = {
-  goth: ['Blackletter', '600', '"Grenze Gotisch", Georgia, serif'], caps: ['Map capitals', '700', '"Alegreya Sans", system-ui, sans-serif'],
-  sans: ['Plain', '500', '"Alegreya Sans", system-ui, sans-serif'], ital: ['Italic', 'italic 400', '"Alegreya Sans", system-ui, sans-serif'], serif: ['Book serif', 'italic 400', 'Georgia, "Times New Roman", serif'],
-};
 const INKS = [['#2e1f12', 'Iron gall'], ['#9e2f28', 'Vermilion'], ['#24408e', 'Lapis'], ['#2d6848', 'Verdigris'], ['#c99a2e', 'Gold'], ['#f6ecd2', 'Bone white'], ['#6b4a2b', 'Sepia'], ['#74468f', 'Purple']];
 const STYLES = { orig: 'Original colours', ink: 'Printed on the page', sepia: 'Sepia ink', silhouette: 'Silhouette', faded: 'Faded' };
 
 const measure = el('canvas').getContext('2d');
 function fontOf(o) { const f = FONTS[o.font] || FONTS.goth; return `${f[1]} ${o.size}px ${f[2]}`; }
 function textLayout(o) { // glyph positions in local space and the box around them
-  const k = o._lay; if (k && k.key === `${o.txt}|${o.font}|${o.size}|${o.bend}|${o.ls}|${o.align}|${fontsReady}`) return k;
+  const k = o._lay; if (k && k.key === `${o.txt}|${o.font}|${o.size}|${o.bend}|${o.ls}|${o.align}|${o.rubric}|${fontsReady}`) return k;
   measure.font = fontOf(o); const caps = o.font === 'caps', ls = (o.ls || 0) * o.size + (caps ? o.size * .08 : 0);
   const txt = caps ? o.txt.toUpperCase() : o.txt, lines = (o.bend ? [txt.replace(/\n/g, ' ')] : txt.split('\n')), lh = o.size * 1.15, out = [];
-  let W = 0; const widths = lines.map(l => { let w = 0; for (const ch of l) w += measure.measureText(ch).width + ls; w -= ls; W = Math.max(W, w); return w; });
+  const gild = o.rubric === 'gilded' && !o.bend ? o.size * .95 : 0; // room for the gilded square after the first letter
+  let W = 0; const widths = lines.map((l, i) => { let w = i === 0 ? gild : 0; for (const ch of l) w += measure.measureText(ch).width + ls; w -= ls; W = Math.max(W, w); return w; });
   if (!o.bend) {
-    lines.forEach((l, i) => { let cx = o.align === 'left' ? -W / 2 : o.align === 'right' ? W / 2 - widths[i] : -widths[i] / 2; const y = (i - (lines.length - 1) / 2) * lh; for (const ch of l) { const cw = measure.measureText(ch).width; out.push([ch, cx + cw / 2, y, 0]); cx += cw + ls; } });
-    o._lay = { key: `${o.txt}|${o.font}|${o.size}|${o.bend}|${o.ls}|${o.align}|${fontsReady}`, g: out, box: [-W / 2, -lines.length * lh / 2, W / 2, lines.length * lh / 2], W, H: lines.length * lh }; return o._lay;
+    lines.forEach((l, i) => { let cx = o.align === 'left' ? -W / 2 : o.align === 'right' ? W / 2 - widths[i] : -widths[i] / 2; const y = (i - (lines.length - 1) / 2) * lh; let first = true; for (const ch of l) { const cw = measure.measureText(ch).width + (i === 0 && first ? gild : 0); out.push([ch, cx + cw / 2, y, 0]); cx += cw + ls; first = false; } });
+    o._lay = { key: `${o.txt}|${o.font}|${o.size}|${o.bend}|${o.ls}|${o.align}|${o.rubric}|${fontsReady}`, g: out, box: [-W / 2, -lines.length * lh / 2, W / 2, lines.length * lh / 2], W, H: lines.length * lh }; return o._lay;
   }
   const b = o.bend * Math.PI, R = widths[0] / Math.abs(b), dir = Math.sign(b); let s = -widths[0] / 2;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -296,11 +358,11 @@ function textLayout(o) { // glyph positions in local space and the box around th
     const px = Math.sin(a) * R, py = dir * (R - Math.cos(a) * R) - dir * (R - Math.cos(b / 2) * R) / 2; out.push([ch, px, py, a * dir]);
     x0 = Math.min(x0, px - o.size * .5); x1 = Math.max(x1, px + o.size * .5); y0 = Math.min(y0, py - o.size * .6); y1 = Math.max(y1, py + o.size * .6);
   }
-  o._lay = { key: `${o.txt}|${o.font}|${o.size}|${o.bend}|${o.ls}|${o.align}|${fontsReady}`, g: out, box: [x0, y0, x1, y1], W: x1 - x0, H: y1 - y0 }; return o._lay;
+  o._lay = { key: `${o.txt}|${o.font}|${o.size}|${o.bend}|${o.ls}|${o.align}|${o.rubric}|${fontsReady}`, g: out, box: [x0, y0, x1, y1], W: x1 - x0, H: y1 - y0 }; return o._lay;
 }
 const KINDS = {
   img: { box: o => [-o.bw / 2, -o.bh / 2, o.bw / 2, o.bh / 2], label: o => A(o.a)?.name || 'Picture' },
-  text: { box: o => { const l = textLayout(o), b = l.box, p = o.bg && o.bg !== 'none' && !o.bend ? o.size * .9 : 0; return [b[0] - p, b[1] - p * .45, b[2] + p, b[3] + p * .45]; }, label: o => '“' + (o.txt.split('\n')[0].slice(0, 24) || 'Text') + '”' },
+  text: { box: o => { const l = textLayout(o), b = l.box, banner = o.bg && o.bg !== 'none' && !o.bend, [pl, pt, pr, pb] = banner ? bannerPad(o, l) : [0, 0, 0, 0], e = o.size * (banner ? .6 : .25) + (o.halo ? o.size * .12 : 0) + (o.rubric === 'gilded' ? o.size * .2 : 0); return [b[0] - pl - e, b[1] - pt - e - (o.bg === 'pennant' ? o.size * .6 : o.bg === 'hanging' ? o.size : 0), b[2] + pr + e, b[3] + pb + e + (o.bg === 'pennant' ? o.size * 1.4 : 0)]; }, label: o => '“' + (o.txt.split('\n')[0].slice(0, 24) || 'Text') + '”' },
   glyph: { box: o => [-o.w / 2, -o.h / 2, o.w / 2, o.h / 2], label: o => GLYPHS[o.g]?.name || 'Sign' },
   stroke: { box: o => { const b = bounds(o.pts), p = o.wd + (o.k === 'coast' ? 22 : 6); return [b[0] - p, b[1] - p, b[2] + p, b[3] + p]; }, label: o => STROKES[o.k]?.name || 'Line' },
   area: { box: o => { const b = bounds(o.pts), p = (o.k === 'mountains' || o.k === 'hills') ? o.sz * .7 : o.k === 'land' ? 30 : (o.k === 'forest' || o.k === 'pines') ? o.sz : 12; return [b[0] - p, b[1] - p * 1.4, b[2] + p, b[3] + p]; }, label: o => AREAS[o.k]?.name || 'Area' },
@@ -320,23 +382,140 @@ function hit(o, px, py, slop) {
 }
 
 // ---------------------------------------------------------------- painting each kind
-function drawText(x, o) {
-  const l = textLayout(o), col = o.col || INK(), halo = dark() ? '#11131b' : (PAPERS[doc.paper]?.light || '#f6e8c6');
-  if (o.bg === 'scroll' && !o.bend) {
-    const W = l.W + o.size * 1.4, H = o.size * 1.45, cw = o.size * .9, fillc = dark() ? '#e8d3a3' : '#f3e5c1', ink = '#2e1f12';
-    x.save(); x.lineWidth = Math.max(1.5, o.size * .045); x.strokeStyle = ink; x.lineJoin = 'round';
-    for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * W / 2, -H * .3); x.lineTo(s * (W / 2 + cw), -H * .3 + H * .25); x.lineTo(s * (W / 2 + cw * .7), H * .1 + H * .25); x.lineTo(s * (W / 2 + cw), H * .5 + H * .25); x.lineTo(s * W / 2, H * .5 + H * .25); x.closePath(); x.fillStyle = shade(fillc, -.12); x.fill(); x.stroke(); x.beginPath(); x.moveTo(s * W / 2, H * .5); x.lineTo(s * W / 2, H * .75); x.lineTo(s * (W / 2 - cw * .5), H * .5); x.closePath(); x.fillStyle = shade(fillc, -.3); x.fill(); x.stroke(); }
-    x.beginPath(); x.moveTo(-W / 2, -H / 2); x.quadraticCurveTo(0, -H / 2 - H * .18, W / 2, -H / 2); x.lineTo(W / 2, H / 2); x.quadraticCurveTo(0, H / 2 - H * .18, -W / 2, H / 2); x.closePath(); x.fillStyle = fillc; x.fill(); x.stroke(); x.restore();
-  } else if (o.bg === 'plaque' && !o.bend) {
-    const W = l.W + o.size * 1.2, H = l.H + o.size * .7; x.save(); x.fillStyle = dark() ? '#11131b' : '#f3e5c1'; x.strokeStyle = col; x.lineWidth = Math.max(1.5, o.size * .05);
-    x.beginPath(); x.rect(-W / 2, -H / 2, W, H); x.fill(); x.stroke(); x.lineWidth /= 2; x.beginPath(); x.rect(-W / 2 + o.size * .14, -H / 2 + o.size * .14, W - o.size * .28, H - o.size * .28); x.stroke(); x.restore();
+// ---------------------------------------------------------------- texture: paper grain and pigment mottling laid over paint
+const TEX = (() => {
+  const mk = (n, f) => { const c = el('canvas', { width: n, height: n }), x = c.getContext('2d'); f(x, n); return c; };
+  const r = rng(11);
+  const grain = mk(256, (x, n) => { const id = x.createImageData(n, n); for (let i = 0; i < id.data.length; i += 4) { const v = r(); if (v < .32) { id.data[i] = 60; id.data[i + 1] = 38; id.data[i + 2] = 16; id.data[i + 3] = (.32 - v) * 260; } else if (v > .8) { id.data[i] = id.data[i + 1] = 255; id.data[i + 2] = 240; id.data[i + 3] = (v - .8) * 300; } } x.putImageData(id, 0, 0);
+    x.strokeStyle = 'rgba(70,45,20,.18)'; x.lineWidth = .7; x.beginPath(); for (let i = 0; i < 70; i++) { const px = r() * n, py = r() * n, a = r() * TAU, l = 6 + r() * 22; x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * l / 2 + jit(r, 3), py + Math.sin(a) * l / 2 + jit(r, 3), px + Math.cos(a) * l, py + Math.sin(a) * l); } x.stroke(); });
+  const mottle = mk(256, (x, n) => { for (let i = 0; i < 90; i++) { const px = r() * n, py = r() * n, rad = 8 + r() * 40, dk = r() < .55, g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, dk ? `rgba(70,40,10,${.08 + r() * .14})` : `rgba(255,250,230,${.1 + r() * .18})`); g.addColorStop(1, 'rgba(0,0,0,0)'); for (const ox of [0, -n, n]) for (const oy of [0, -n, n]) { x.fillStyle = g; x.save(); x.translate(ox, oy); x.fillRect(px - rad, py - rad, rad * 2, rad * 2); x.restore(); } } });
+  return { grain, mottle };
+})();
+const PAT = new WeakMap();
+function pattern(x, c, scale) { let m = PAT.get(x); if (!m) PAT.set(x, m = {}); const k = c === TEX.grain ? 'g' : 'm'; const p = m[k] || (m[k] = x.createPattern(c, 'repeat')); try { p.setTransform(new DOMMatrix().scaleSelf(scale, scale)); } catch {} return p; }
+// lays texture only over what is already painted in this canvas (source-atop), in local units of an object at scale s
+function texture(x, box, s, k = 1) {
+  if (!k) return; const [a, b, c, d] = box; x.save(); x.globalCompositeOperation = 'source-atop';
+  x.globalAlpha = .9 * k; x.fillStyle = pattern(x, TEX.mottle, 2.2 / s); x.fillRect(a, b, c - a, d - b);
+  x.globalAlpha = .8 * k; x.fillStyle = pattern(x, TEX.grain, 1.1 / s); x.fillRect(a, b, c - a, d - b); x.restore();
+}
+
+// ---------------------------------------------------------------- lettering
+const FONTS = {
+  textura: ['Textura', '400', '"UnifrakturMaguntia", "Grenze Gotisch", serif'], fraktur: ['Fraktur', '700', '"UnifrakturCook", "Grenze Gotisch", serif'],
+  goth: ['Gothic book hand', '600', '"Grenze Gotisch", Georgia, serif'], jacquard: ['Woven gothic', '400', '"Jacquard 24", "Grenze Gotisch", serif'],
+  pirata: ['Rotunda', '400', '"Pirata One", "Grenze Gotisch", serif'], uncial: ['Insular uncial', '400', '"Uncial Antiqua", Georgia, serif'],
+  msharp: ['Chancery', '400', '"MedievalSharp", Georgia, serif'], almendra: ['Calligraphy', '400', '"Almendra", Georgia, serif'], almital: ['Calligraphy italic', 'italic 400', '"Almendra", Georgia, serif'],
+  eagle: ['Scribe hand', '400', '"Eagle Lake", Georgia, serif'], fell: ['Fell type', '400', '"IM Fell English", Georgia, serif'], fellital: ['Fell italic', 'italic 400', '"IM Fell English", Georgia, serif'],
+  fellsc: ['Fell small caps', '400', '"IM Fell English SC", Georgia, serif'], cinzel: ['Roman capitals', '700', '"Cinzel Decorative", Georgia, serif'], macondo: ['Storybook', '400', '"Macondo", Georgia, serif'],
+  caps: ['Map capitals', '700', '"Alegreya Sans", system-ui, sans-serif'], sans: ['Plain', '500', '"Alegreya Sans", system-ui, sans-serif'], ital: ['Plain italic', 'italic 400', '"Alegreya Sans", system-ui, sans-serif'], serif: ['Book serif', 'italic 400', 'Georgia, "Times New Roman", serif'],
+};
+const BANNERS = { none: 'Nothing', scroll: 'Ribbon', parchment: 'Unrolled scroll', pennant: 'Pennant on a pole', hanging: 'Hanging banner', plaque: 'Gilded plaque', stone: 'Carved stone', cartouche: 'Cartouche', seal: 'Wax seal' };
+const CLOTH = { parchment: ['#efdcae', 'Parchment'], red: ['#a8322a', 'Madder red'], blue: ['#2c4c9a', 'Lapis blue'], green: ['#3d6e45', 'Verdigris'], gold: ['#d6aa3e', 'Gold'], white: ['#f4eedf', 'Linen'], black: ['#26221e', 'Black'] };
+const darkCloth = c => ['red', 'blue', 'green', 'black'].includes(c);
+// the space around the letters that each banner needs, as [left, top, right, bottom]
+function bannerPad(o, l) {
+  const s = o.size; switch (o.bg) {
+    case 'scroll': return [s * 1.9, Math.max(0, s * 1.5 - l.H) / 2 + s * .35, s * 1.9, Math.max(0, s * 1.5 - l.H) / 2 + s * .65];
+    case 'parchment': return [s * .9, s * 1.05, s * .9, s * 1.05];
+    case 'pennant': return [s * 1.2, s * .9, s * 2.2, s * .7];
+    case 'hanging': return [s * .8, s * 1.4, s * .8, s * 1.7];
+    case 'plaque': return [s * .95, s * .7, s * .95, s * .7];
+    case 'stone': return [s * .9, s * .65, s * .9, s * .65];
+    case 'cartouche': return [s * 1.6, s * 1.1, s * 1.6, s * 1.1];
+    case 'seal': { const R = Math.max(l.W, l.H) * .62 + s * .5; return [R - l.W / 2, R - l.H / 2, R - l.W / 2, R - l.H / 2]; }
+    default: return [0, 0, 0, 0];
   }
+}
+function drawBanner(x, o, l) {
+  const s = o.size, [pl, pt, pr, pb] = bannerPad(o, l), X0 = l.box[0] - pl, Y0 = l.box[1] - pt, X1 = l.box[2] + pr, Y1 = l.box[3] + pb, W = X1 - X0, H = Y1 - Y0, ink = '#2e1f12', lw = Math.max(1.4, s * .045);
+  const base = (CLOTH[o.bgc] || CLOTH[o.bg === 'stone' ? 'white' : 'parchment'])[0];
+  const lin = (x0, y0, x1, y1, stops) => { const g = x.createLinearGradient(x0, y0, x1, y1); stops.forEach(([t, c]) => g.addColorStop(t, c)); return g; };
+  x.save(); x.lineJoin = 'round'; x.lineCap = 'round'; x.strokeStyle = ink; x.lineWidth = lw;
+  const shadow = f => { x.save(); x.shadowColor = 'rgba(30,15,0,.35)'; x.shadowBlur = s * .35; x.shadowOffsetY = s * .12; f(); x.restore(); };
+  switch (o.bg) {
+    case 'scroll': { // a ribbon with folded, forked tails
+      const h = H * .62, cy = (Y0 + Y1) / 2 - H * .05, bend = h * .22, inner = [X0 + s * 1.15, X1 - s * 1.15], tail = s * 1.15;
+      for (const sd of [-1, 1]) { // tails behind
+        const ex = sd < 0 ? X0 : X1, ix = sd < 0 ? inner[0] : inner[1], ty = cy + h * .32;
+        x.beginPath(); x.moveTo(ix, ty - h / 2); x.lineTo(ex, ty - h / 2 + bend * .2); x.lineTo(ex + sd * -tail * .45, ty); x.lineTo(ex, ty + h / 2 + bend * .2); x.lineTo(ix, ty + h / 2); x.closePath();
+        x.fillStyle = lin(0, ty - h / 2, 0, ty + h / 2, [[0, shade(base, -.18)], [1, shade(base, -.38)]]); shadow(() => x.fill()); x.fill(); x.stroke();
+        x.beginPath(); x.moveTo(ix, cy + h / 2 - bend * .1); x.lineTo(ix, ty + h / 2); x.lineTo(ix + sd * s * .55, cy + h / 2 - bend * .1); x.closePath(); x.fillStyle = shade(base, -.55); x.fill(); x.stroke();
+      }
+      x.beginPath(); x.moveTo(inner[0], cy - h / 2); x.quadraticCurveTo(0, cy - h / 2 - bend, inner[1], cy - h / 2); x.lineTo(inner[1], cy + h / 2); x.quadraticCurveTo(0, cy + h / 2 - bend, inner[0], cy + h / 2); x.closePath();
+      x.fillStyle = lin(0, cy - h / 2 - bend, 0, cy + h / 2, [[0, shade(base, .18)], [.45, base], [1, shade(base, -.22)]]); shadow(() => x.fill()); x.fill(); x.stroke();
+      x.lineWidth = lw * .5; x.strokeStyle = hex(shade(base, -.5), .6); x.beginPath(); x.moveTo(inner[0] + s * .2, cy - h / 2 + s * .14); x.quadraticCurveTo(0, cy - h / 2 - bend + s * .14, inner[1] - s * .2, cy - h / 2 + s * .14); x.stroke();
+      break;
+    }
+    case 'parchment': { // unrolled with a roll top and bottom
+      const rr = s * .32; x.beginPath(); x.moveTo(X0 + s * .3, Y0 + rr); for (let i = 0; i <= 8; i++) x.lineTo(X0 + s * .3 + jit(rng(i + 3), s * .06), lerp(Y0 + rr, Y1 - rr, i / 8)); x.lineTo(X1 - s * .3, Y1 - rr); for (let i = 8; i >= 0; i--) x.lineTo(X1 - s * .3 + jit(rng(i + 9), s * .06), lerp(Y0 + rr, Y1 - rr, i / 8)); x.closePath();
+      x.fillStyle = lin(X0, 0, X1, 0, [[0, shade(base, -.12)], [.15, base], [.85, base], [1, shade(base, -.15)]]); shadow(() => x.fill()); x.fill(); x.stroke();
+      for (const y of [Y0 + rr, Y1 - rr]) { x.beginPath(); x.roundRect?.(X0, y - rr, W, rr * 2, rr) ?? x.rect(X0, y - rr, W, rr * 2); x.fillStyle = lin(0, y - rr, 0, y + rr, [[0, shade(base, -.05)], [.35, shade(base, .25)], [1, shade(base, -.45)]]); x.fill(); x.stroke(); x.beginPath(); x.ellipse(X0 + rr * .5, y, rr * .5, rr, 0, 0, TAU); x.ellipse(X1 - rr * .5, y, rr * .5, rr, 0, 0, TAU); x.fillStyle = shade(base, -.4); x.fill(); x.stroke(); }
+      break;
+    }
+    case 'pennant': { // a swallow-tailed flag on a pole with a gilded finial
+      const px = X0 + s * .3, top = Y0 - s * .2, fx0 = px + s * .15, fy0 = Y0 + s * .1, fy1 = Y1 - s * .1, wave = s * .25, path = () => { x.beginPath(); x.moveTo(fx0, fy0); for (let i = 1; i <= 10; i++) { const t = i / 10; x.lineTo(lerp(fx0, X1, t), fy0 + Math.sin(t * Math.PI * 1.6) * wave); } x.lineTo(X1 - s * 1.1, (fy0 + fy1) / 2 + Math.sin(Math.PI * 1.6) * wave * .6); x.lineTo(X1, fy1 + Math.sin(Math.PI * 1.6) * wave); for (let i = 10; i >= 0; i--) { const t = i / 10; x.lineTo(lerp(fx0, X1, t), fy1 + Math.sin(t * Math.PI * 1.6) * wave); } x.closePath(); };
+      path(); x.fillStyle = lin(fx0, 0, X1, 0, [[0, shade(base, -.2)], [.25, shade(base, .15)], [.5, shade(base, -.1)], [.75, shade(base, .12)], [1, shade(base, -.18)]]); shadow(() => x.fill()); x.fill(); x.stroke();
+      x.lineWidth = lw * 2.4; x.strokeStyle = '#5a3a1e'; x.beginPath(); x.moveTo(px, top); x.lineTo(px, Y1 + s * 1.4); x.stroke(); x.lineWidth = lw; x.strokeStyle = ink;
+      x.beginPath(); x.arc(px, top - s * .12, s * .2, 0, TAU); x.fillStyle = lin(px - s * .2, 0, px + s * .2, 0, [[0, '#8a6418'], [.5, '#f3d27a'], [1, '#8a6418']]); x.fill(); x.stroke();
+      break;
+    }
+    case 'hanging': { // a gonfalon hanging from a rod, with three points
+      const rod = Y0 + s * .25, path = () => { x.beginPath(); x.moveTo(X0, rod); x.lineTo(X1, rod); x.lineTo(X1, Y1 - s * .9); x.lineTo(X1 - W / 6, Y1); x.lineTo(X1 - W / 3, Y1 - s * .9); x.lineTo(0, Y1); x.lineTo(X0 + W / 3, Y1 - s * .9); x.lineTo(X0 + W / 6, Y1); x.lineTo(X0, Y1 - s * .9); x.closePath(); };
+      path(); x.fillStyle = lin(X0, 0, X1, 0, [[0, shade(base, -.25)], [.2, base], [.5, shade(base, .12)], [.8, base], [1, shade(base, -.25)]]); shadow(() => x.fill()); x.fill(); x.stroke();
+      x.save(); path(); x.clip(); x.strokeStyle = '#d6aa3e'; x.lineWidth = s * .12; x.beginPath(); x.rect(X0 + s * .25, rod + s * .25, W - s * .5, H); x.stroke(); x.restore();
+      x.lineWidth = lw * 2.4; x.strokeStyle = '#5a3a1e'; x.beginPath(); x.moveTo(X0 - s * .4, rod); x.lineTo(X1 + s * .4, rod); x.stroke();
+      for (const ex of [X0 - s * .45, X1 + s * .45]) { x.beginPath(); x.arc(ex, rod, s * .16, 0, TAU); x.fillStyle = '#d6aa3e'; x.fill(); x.lineWidth = lw; x.strokeStyle = ink; x.stroke(); }
+      x.beginPath(); x.moveTo(X0 + W * .3, rod); x.lineTo(0, rod - s * .9); x.lineTo(X1 - W * .3, rod); x.lineWidth = lw; x.strokeStyle = ink; x.stroke();
+      break;
+    }
+    case 'plaque': { // a gilded, bevelled frame round a parchment panel
+      const b = s * .32, gold = lin(X0, Y0, X1, Y1, [[0, '#8f6516'], [.25, '#f2d27c'], [.5, '#b5852a'], [.75, '#f5dc90'], [1, '#7d5612']]);
+      x.beginPath(); x.rect(X0, Y0, W, H); x.fillStyle = gold; shadow(() => x.fill()); x.fill(); x.stroke();
+      x.beginPath(); x.rect(X0 + b, Y0 + b, W - 2 * b, H - 2 * b); x.fillStyle = (CLOTH[o.bgc] || CLOTH.parchment)[0]; x.fill(); x.stroke();
+      x.lineWidth = lw * .6; x.beginPath(); x.rect(X0 + b * .45, Y0 + b * .45, W - b * .9, H - b * .9); x.strokeStyle = 'rgba(80,50,10,.6)'; x.stroke();
+      for (const [cx, cy] of [[X0 + b / 2, Y0 + b / 2], [X1 - b / 2, Y0 + b / 2], [X1 - b / 2, Y1 - b / 2], [X0 + b / 2, Y1 - b / 2]]) { x.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, rr = i % 2 ? b * .22 : b * .45; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.fillStyle = '#9e2f28'; x.fill(); x.lineWidth = lw * .6; x.strokeStyle = ink; x.stroke(); }
+      break;
+    }
+    case 'stone': { // a carved stone tablet
+      const b = s * .2, g = lin(X0, Y0, X1, Y1, [[0, '#cfc8ba'], [.5, '#a9a195'], [1, '#8a8276']]);
+      x.beginPath(); x.moveTo(X0 + b, Y0); x.lineTo(X1 - b, Y0); x.lineTo(X1, Y0 + b); x.lineTo(X1, Y1 - b); x.lineTo(X1 - b, Y1); x.lineTo(X0 + b, Y1); x.lineTo(X0, Y1 - b); x.lineTo(X0, Y0 + b); x.closePath(); x.fillStyle = g; shadow(() => x.fill()); x.fill(); x.strokeStyle = '#3d3a35'; x.stroke();
+      x.beginPath(); x.rect(X0 + b * 1.4, Y0 + b * 1.4, W - b * 2.8, H - b * 2.8); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = lw * .8; x.stroke(); x.save(); x.translate(-lw * .7, -lw * .7); x.strokeStyle = 'rgba(40,36,30,.6)'; x.stroke(); x.restore();
+      const r = rng(5); x.strokeStyle = 'rgba(50,45,40,.35)'; x.lineWidth = lw * .5; x.beginPath(); for (let i = 0; i < 5; i++) { const sx = lerp(X0, X1, r()), sy = lerp(Y0, Y1, r()); x.moveTo(sx, sy); x.lineTo(sx + jit(r, s * .6), sy + jit(r, s * .4)); x.lineTo(sx + jit(r, s * .9), sy + jit(r, s * .7)); } x.stroke();
+      break;
+    }
+    case 'cartouche': { // a framed panel with rolled scrolls at the corners
+      const cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2, rx = W / 2 - s * .4, ry = H / 2 - s * .3;
+      x.beginPath(); x.moveTo(cx - rx, cy - ry + s * .4); x.quadraticCurveTo(cx, cy - ry - s * .6, cx + rx, cy - ry + s * .4); x.quadraticCurveTo(cx + rx + s * .5, cy, cx + rx, cy + ry - s * .4); x.quadraticCurveTo(cx, cy + ry + s * .6, cx - rx, cy + ry - s * .4); x.quadraticCurveTo(cx - rx - s * .5, cy, cx - rx, cy - ry + s * .4); x.closePath();
+      x.fillStyle = lin(0, Y0, 0, Y1, [[0, shade(base, .15)], [1, shade(base, -.15)]]); shadow(() => x.fill()); x.fill(); x.stroke(); x.save(); x.lineWidth = lw * .5; x.translate(cx, cy); x.scale(.9, .86); x.translate(-cx, -cy); x.stroke(); x.restore();
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const ex = cx + sx * rx, ey = cy + sy * (ry - s * .4); x.beginPath(); x.moveTo(ex, ey); x.bezierCurveTo(ex + sx * s * .9, ey - sy * s * .1, ex + sx * s * 1.1, ey + sy * s * .7, ex + sx * s * .55, ey + sy * s * .6); x.bezierCurveTo(ex + sx * s * .25, ey + sy * s * .55, ex + sx * s * .3, ey + sy * s * .25, ex + sx * s * .55, ey + sy * s * .3); x.lineWidth = lw * 1.4; x.stroke(); x.beginPath(); x.arc(ex + sx * s * .62, ey + sy * s * .42, s * .18, 0, TAU); x.fillStyle = shade(base, -.35); x.fill(); x.lineWidth = lw; x.stroke(); }
+      break;
+    }
+    case 'seal': { // red wax, pressed
+      const cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2, R = Math.min(W, H) / 2, r = rng(3), wax = (CLOTH[o.bgc] && o.bgc !== 'parchment' ? CLOTH[o.bgc][0] : '#9a2420');
+      x.beginPath(); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, rr = R * (.93 + r() * .09); x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath();
+      x.fillStyle = x.createRadialGradient(cx - R * .3, cy - R * .3, R * .1, cx, cy, R); x.fillStyle.addColorStop(0, shade(wax, .35)); x.fillStyle.addColorStop(.7, wax); x.fillStyle.addColorStop(1, shade(wax, -.45)); shadow(() => x.fill()); x.fill();
+      x.beginPath(); x.arc(cx, cy, R * .72, 0, TAU); x.strokeStyle = hex(shade(wax, -.5), .8); x.lineWidth = s * .08; x.stroke(); x.beginPath(); x.arc(cx + s * .03, cy + s * .03, R * .72, 0, TAU); x.strokeStyle = hex(shade(wax, .4), .5); x.lineWidth = s * .04; x.stroke();
+      break;
+    }
+  }
+  x.restore();
+}
+function textInk(o) { if (o.col) return o.col; if (o.bg === 'stone') return '#3d3a35'; if (o.bg === 'seal' || (o.bg && o.bg !== 'none' && darkCloth(o.bgc))) return '#f6ecd2'; if (o.bg && o.bg !== 'none') return '#2e1f12'; return INK(); }
+function drawText(x, o) {
+  const l = textLayout(o), col = textInk(o), banner = o.bg && o.bg !== 'none' && !o.bend, halo = dark() ? '#11131b' : (PAPERS[doc.paper]?.light || '#f6e8c6');
+  if (banner) drawBanner(x, o, l);
   x.font = fontOf(o); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
-  const onScroll = o.bg === 'scroll' && !o.bend, fillCol = onScroll && dark() ? '#2e1f12' : col;
   l.g.forEach(([ch, px, py, a], i) => {
     x.save(); x.translate(px, py); if (a) x.rotate(a);
-    if (o.halo && !onScroll) { x.strokeStyle = halo; x.lineWidth = o.size * .2; x.strokeText(ch, 0, 0); }
-    x.fillStyle = o.rubric && i === 0 ? (col === '#9e2f28' ? '#24408e' : '#9e2f28') : fillCol; x.fillText(ch, 0, 0); x.restore();
+    if (i === 0 && o.rubric === 'gilded' && ch.trim()) { // an illuminated initial: a gold letter on a lapis square
+      const S = o.size * 1.22; x.save(); x.fillStyle = '#24408e'; x.fillRect(-S / 2, -S / 2, S, S); x.strokeStyle = '#d6aa3e'; x.lineWidth = o.size * .09; x.strokeRect(-S / 2, -S / 2, S, S); x.strokeStyle = '#2e1f12'; x.lineWidth = o.size * .025; x.strokeRect(-S / 2 - o.size * .045, -S / 2 - o.size * .045, S + o.size * .09, S + o.size * .09);
+      x.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 0; k < 10; k++) { const t = k / 10 * TAU; x.beginPath(); x.arc(Math.cos(t) * S * .36, Math.sin(t) * S * .36, o.size * .025, 0, TAU); x.fill(); } x.restore();
+      const g = x.createLinearGradient(0, -o.size / 2, 0, o.size / 2); g.addColorStop(0, '#f6dc8e'); g.addColorStop(.5, '#c99a2e'); g.addColorStop(1, '#8a6418'); x.fillStyle = g; x.fillText(ch, 0, 0); x.restore(); return;
+    }
+    if (o.halo && !banner) { x.strokeStyle = halo; x.lineWidth = o.size * .2; x.strokeText(ch, 0, 0); }
+    if (o.bg === 'stone') { x.fillStyle = 'rgba(255,255,255,.5)'; x.fillText(ch, o.size * .03, o.size * .04); }
+    x.fillStyle = (o.rubric === 'red' || o.rubric === true) && i === 0 ? (col === '#9e2f28' ? '#24408e' : '#9e2f28') : col; x.fillText(ch, 0, 0); x.restore();
   });
 }
 function drawStroke(x, o) {
@@ -403,12 +582,13 @@ function cached(ctx, o, q, painter, temp) {
   const [a, b, c, d] = boxOf(o), sc = q * o.s, W = Math.ceil((c - a) * sc), H = Math.ceil((d - b) * sc);
   if (W < 1 || H < 1) return;
   if (W * H > 24e6) { ctx.save(); ctx.globalCompositeOperation = 'source-over'; painter(ctx); ctx.restore(); return; } // too big for a canvas of its own
-  if (temp) { const cv = el('canvas', { width: W, height: H }), x = cv.getContext('2d'); x.setTransform(sc, 0, 0, sc, -a * sc, -b * sc); painter(x); ctx.drawImage(cv, 0, 0, W, H, a, b, W / sc, H / sc); return; }
-  const key = `${o._v || 0}|${sc.toFixed(3)}|${doc.paper}`;
+  const tk = o.t === 'text' ? (o.bg && o.bg !== 'none' && !o.bend ? .5 : .3) : o.t === 'area' ? 1 : o.t === 'glyph' ? .85 : .55, paint = x => { painter(x); texture(x, [a, b, c, d], o.s, tk); };
+  if (temp) { const cv = el('canvas', { width: W, height: H }), x = cv.getContext('2d'); x.setTransform(sc, 0, 0, sc, -a * sc, -b * sc); paint(x); ctx.drawImage(cv, 0, 0, W, H, a, b, W / sc, H / sc); return; }
+  const key = `${o._v || 0}|${sc.toFixed(3)}|${doc.paper}|${o.t === 'text' ? [o.txt, o.font, o.size, o.bend, o.ls, o.align, o.bg, o.bgc, o.col, o.halo, o.rubric, fontsReady].join('~') : ''}`;
   let e = CACHE.get(o);
   if (!e || e.key !== key) {
     const cv = e?.cv && e.cv.width >= W && e.cv.height >= H && e.cv.width < W * 1.5 ? e.cv : el('canvas', { width: W, height: H });
-    const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(sc, 0, 0, sc, -a * sc, -b * sc); painter(x);
+    const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(sc, 0, 0, sc, -a * sc, -b * sc); paint(x);
     e = { cv, key, W, H }; CACHE.set(o, e);
   }
   ctx.drawImage(e.cv, 0, 0, e.W, e.H, a, b, e.W / sc, e.H / sc);
@@ -433,7 +613,7 @@ function drawObj(ctx, o, q, out) {
       if (st === 'sepia') ctx.filter = 'sepia(1) saturate(.75) contrast(1.05)'; else if (st === 'faded') { ctx.filter = 'grayscale(.45) contrast(.9) brightness(1.05)'; ctx.globalAlpha *= .8; }
       ctx.drawImage(st === 'silhouette' ? tinted(rec, a, o.col || INK()) : rec.im, -o.bw / 2, -o.bh / 2, o.bw, o.bh);
     } else if (!out) { ctx.fillStyle = 'rgba(120,90,40,.14)'; ctx.fillRect(-o.bw / 2, -o.bh / 2, o.bw, o.bh); }
-  } else if (o.t === 'text') { if (!dark() && o.col !== '#f6ecd2' && !o.bg) ctx.globalCompositeOperation = 'multiply'; drawText(ctx, o); }
+  } else if (o.t === 'text') { if (!dark() && !(o.bg && o.bg !== 'none') && textInk(o) !== '#f6ecd2') ctx.globalCompositeOperation = 'multiply'; cached(ctx, o, q, x => drawText(x, o), out); }
   else {
     ctx.globalCompositeOperation = o.k === 'paint' ? paintBlend() : paintBlend();
     const painter = x => { if (o.t === 'glyph') drawGlyph(x, o.g, o.w, o.h, rng(o.seed || 1), INK(), fill, o.col); else if (o.t === 'stroke') drawStroke(x, o); else drawArea(x, o, fill); };
@@ -477,6 +657,21 @@ function drawFrame(x) {
       x.lineWidth = m * .0012; x.strokeRect(a, a, W - 2 * a, H - 2 * a);
     }
     const c = m * .03; for (const [cx, cy] of [[inset, inset], [W - inset, inset], [W - inset, H - inset], [inset, H - inset]]) { x.save(); x.translate(cx, cy); x.rotate(Math.PI / 4); x.fillStyle = dark() ? '#c99a2e' : '#9e2f28'; x.fillRect(-c / 2, -c / 2, c, c); x.strokeRect(-c / 2, -c / 2, c, c); x.restore(); }
+  } else if (f === 'vines' || f === 'gothic') {
+    const r = rng(doc.seed || 1), ink2 = dark() ? '#e9d9b0' : '#2e1f12', lw = m * .0025;
+    x.lineWidth = lw * 1.6; x.strokeStyle = ink2; x.strokeRect(inset, inset, W - 2 * inset, H - 2 * inset); x.lineWidth = lw * .7; x.strokeRect(inset + m * .03, inset + m * .03, W - 2 * inset - m * .06, H - 2 * inset - m * .06);
+    const mid = inset + m * .015, sides = [[mid, mid, W - mid, mid], [W - mid, mid, W - mid, H - mid], [W - mid, H - mid, mid, H - mid], [mid, H - mid, mid, mid]];
+    for (const [x0, y0, x1, y1] of sides) {
+      const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux, amp = m * .009, step = m * .05, n = Math.floor(L / step);
+      if (f === 'vines') {
+        x.beginPath(); for (let i = 0; i <= n * 4; i++) { const t = i / (n * 4) * L, wv = Math.sin(t / step * Math.PI) * amp; const px = x0 + ux * t + nx * wv, py = y0 + uy * t + ny * wv; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.strokeStyle = '#3d6e45'; x.lineWidth = lw * 1.4; x.stroke();
+        for (let i = 1; i < n; i++) { const t = i * step, side = i % 2 ? 1 : -1, px = x0 + ux * t, py = y0 + uy * t, a = Math.atan2(uy, ux) + side * .9; x.save(); x.translate(px + nx * side * amp, py + ny * side * amp); x.rotate(a); x.beginPath(); x.ellipse(m * .012, 0, m * .012, m * .005, 0, 0, TAU); x.fillStyle = i % 3 ? '#4f8a55' : '#9e2f28'; x.fill(); x.lineWidth = lw * .5; x.strokeStyle = ink2; x.stroke(); x.restore(); if (i % 2 === 0) { x.beginPath(); x.arc(px - nx * side * amp * 1.4, py - ny * side * amp * 1.4, m * .0035, 0, TAU); x.fillStyle = '#d6aa3e'; x.fill(); } }
+      } else {
+        x.strokeStyle = '#9e2f28'; x.lineWidth = lw * .9; x.beginPath(); for (let i = 0; i < n; i++) { const t0 = i * step, cx = x0 + ux * (t0 + step / 2), cy = y0 + uy * (t0 + step / 2); x.moveTo(x0 + ux * t0, y0 + uy * t0); x.quadraticCurveTo(cx + nx * amp * 1.6, cy + ny * amp * 1.6, x0 + ux * (t0 + step), y0 + uy * (t0 + step)); x.moveTo(x0 + ux * t0, y0 + uy * t0); x.quadraticCurveTo(cx - nx * amp * 1.6, cy - ny * amp * 1.6, x0 + ux * (t0 + step), y0 + uy * (t0 + step)); } x.stroke();
+        x.fillStyle = '#24408e'; for (let i = 0; i <= n; i++) { x.beginPath(); x.arc(x0 + ux * i * step, y0 + uy * i * step, m * .003, 0, TAU); x.fill(); }
+      }
+    }
+    void r; const g = m * .045; for (const [cx, cy] of [[mid, mid], [W - mid, mid], [W - mid, H - mid], [mid, H - mid]]) { x.save(); x.translate(cx, cy); const gr = x.createLinearGradient(-g, -g, g, g); gr.addColorStop(0, '#f6dc8e'); gr.addColorStop(.5, '#c99a2e'); gr.addColorStop(1, '#8a6418'); x.fillStyle = f === 'vines' ? '#24408e' : '#9e2f28'; x.fillRect(-g / 2, -g / 2, g, g); x.strokeStyle = gr; x.lineWidth = m * .006; x.strokeRect(-g / 2, -g / 2, g, g); x.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, rr = i % 2 ? g * .12 : g * .32; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fillStyle = gr; x.fill(); x.restore(); }
   } else if (f === 'manuscript') {
     const bw = m * .022, s = m * .06; let i = 0;
     const seg = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / s)); for (let k = 0; k < n; k++, i++) { x.beginPath(); x.moveTo(lerp(x0, x1, k / n), lerp(y0, y1, k / n)); x.lineTo(lerp(x0, x1, (k + 1) / n), lerp(y0, y1, (k + 1) / n)); x.strokeStyle = i % 2 ? '#9e2f28' : '#24408e'; x.lineWidth = bw; x.lineCap = 'butt'; x.stroke(); } };
@@ -488,7 +683,7 @@ function drawFrame(x) {
 }
 const ICON = Object.assign(new Image(), { src: '/static/img/icon.png' });
 function drawMark(x) { // small and quiet, but on every picture
-  const m = Math.min(doc.w, doc.h), size = clamp(m * .017, 13, 42), pad = doc.frame === 'none' ? m * .018 : m * .03 + m * .028, txt = SITE;
+  const m = Math.min(doc.w, doc.h), size = clamp(m * .017, 13, 42), pad = doc.frame === 'none' ? m * .018 : (doc.frame === 'vines' || doc.frame === 'gothic') ? m * .085 : m * .03 + m * .028, txt = SITE;
   x.save(); x.font = `600 ${size}px "Alegreya Sans", system-ui, sans-serif`; x.textAlign = 'right'; x.textBaseline = 'alphabetic';
   const tw = x.measureText(txt).width, X = doc.w - pad, Y = doc.h - pad, P = PAPERS[doc.paper];
   x.globalAlpha = .78; if (!P.base) { x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.roundRect?.(X - tw - size * 1.9, Y - size * 1.05, tw + size * 2.3, size * 1.45, size * .3); x.fill(); }
@@ -669,7 +864,7 @@ const roman = n => { const m = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'
 function pickAsset(r, test, minSide = 120, n = 30) { const xs = LIB.list.filter(a => test(a) && Math.min(a.w, a.h) >= minSide); if (!xs.length) return null; xs.sort((a, b) => b.w * b.h - a.w * a.h); const top = xs.slice(0, Math.max(n, 1)); return top[r() * top.length | 0]; }
 const isL = (...ls) => a => ls.includes(a.label), isTag = t => a => fold(a.name).includes(t);
 function realm(seed = newSeed()) {
-  const r = rng(seed), W = 2400, H = 1600; doc = blank(W, H); doc.seed = seed; doc.frame = 'map'; doc.paper = r() < .5 ? 'parchment' : 'aged'; doc.age = .4 + r() * .3; sel = [];
+  const r = rng(seed), W = 2400, H = 1600; doc = blank(W, H); doc.seed = seed; doc.frame = r() < .6 ? 'map' : 'vines'; doc.paper = r() < .5 ? 'parchment' : 'aged'; doc.age = .4 + r() * .3; sel = [];
   const name = nameGen(r), title = ['Kingdom', 'Duchy', 'March', 'Free County', 'Principality', 'Barony'][r() * 6 | 0] + ' of ' + name; doc.title = title;
   const solid = [], free = (x, y, m = 0) => x > 180 && x < W - 180 && y > 200 && y < H - 160 && !solid.some(([p, pad]) => inside(p, x, y) || pad && distSeg(x, y, [...p, p[0], p[1]]) < m);
   solid.push([[W / 2 - 560, 40, W / 2 + 560, 40, W / 2 + 560, 300, W / 2 - 560, 300], 1]);
@@ -698,16 +893,18 @@ function realm(seed = newSeed()) {
   const used = new Set(), mark = test => { const xs = LIB.list.filter(a => test(a) && !used.has(a.id) && Math.min(a.w, a.h) > 70); if (!xs.length) return null; const a = xs[r() * xs.length | 0]; used.add(a.id); return a; };
   towns.forEach(([x, y], i) => {
     const big = i === 0, a = r() < .75 ? mark(a => a.cat === 'map-markers' && ['castle', 'tower', 'church', 'city', 'windmill'].includes(a.label)) : null;
-    if (a) { const o = add(imgObj(a, x, y - 30, big ? 150 : 100 + r() * 20)); o.style = 'orig'; o.shadow = false; } else add({ t: 'glyph', g: big ? 'keep' : ['town', 'church', 'town', 'mill'][r() * 4 | 0], w: GLYPHS.town.w, h: GLYPHS.town.h, x, y: y - 25, s: big ? 1.5 : 1, seed: r() * 1e9 | 0 });
-    add({ t: 'text', txt: nameGen(r), font: big ? 'goth' : 'caps', size: big ? 46 : 26, ls: big ? 0 : .06, halo: true, col: big ? '#9e2f28' : '', x, y: y + (big ? 70 : 48) });
+    if (a) { const o = add(imgObj(a, x, y - 30, big ? 150 : 100 + r() * 20)); o.style = 'orig'; o.shadow = false; } else { const g = big ? 'keep' : ['town', 'village', 'abbey', 'tower', 'church', 'mill', 'village'][r() * 7 | 0]; add({ t: 'glyph', g, w: GLYPHS[g].w, h: GLYPHS[g].h, x, y: y - 25, s: big ? 1.6 : 1.1, seed: r() * 1e9 | 0 }); }
+    add({ t: 'text', txt: nameGen(r), font: big ? 'textura' : 'fellsc', size: big ? 52 : 32, ls: big ? 0 : .03, halo: true, col: big ? '#9e2f28' : '', x, y: y + (big ? 74 : 50) });
   });
   // title, compass, beasts and ships
-  const left = coastSide !== 'left'; add({ t: 'text', txt: title, font: 'goth', size: 84, bg: 'scroll', col: '#2e1f12', x: W / 2, y: 150 });
-  add({ t: 'text', txt: `Drawn in the year of our Lord ${roman(1180 + (r() * 270 | 0))}`, font: 'ital', size: 30, x: W / 2, y: 230, halo: true });
+  const left = coastSide !== 'left'; add({ t: 'text', txt: title, font: ['textura', 'fraktur', 'pirata'][r() * 3 | 0], size: 78, bg: 'scroll', bgc: r() < .7 ? 'parchment' : 'red', x: W / 2, y: 150 });
+  add({ t: 'text', txt: `Drawn in the year of our Lord ${roman(1180 + (r() * 270 | 0))}`, font: 'fellital', size: 32, x: W / 2, y: 238, halo: true });
+  for (const g of ['stones', 'ruin', 'cave', 'skull', 'bridge'].filter(() => r() < .55)) { const p = spot(60, 40, 30); if (p && g !== 'bridge') add({ t: 'glyph', g, w: GLYPHS[g].w, h: GLYPHS[g].h, x: p[0], y: p[1], s: 1.1, seed: r() * 1e9 | 0 }); }
+  if (coastSide) { const p = coastSide === 'left' ? [110, 1100] : [1900, H - 150]; add({ t: 'glyph', g: r() < .5 ? 'serpent' : 'cog', w: 140, h: 80, x: p[0], y: p[1], s: 1.2, seed: 7 }); }
   const rose = mark(isL('compass-rose')); const rx = left ? W - 260 : 300, ry = H - 280; if (rose && r() < .3) add(imgObj(rose, rx, ry, 260)); else add({ t: 'glyph', g: 'compass', w: 220, h: 220, x: rx, y: ry, seed: 1, s: 1.1 });
   if (coastSide) { const sh = mark(a => a.label === 'ship'); const [sx, sy] = coastSide === 'left' ? [150, 420 + r() * 300] : [600 + r() * 900, H - 215]; if (sh) { const o = add(imgObj(sh, sx, sy, 170)); o.fx = r() < .5; } const m = mark(a => ['fish', 'mermaid', 'snake', 'monster'].includes(a.label) || a.label === 'dragon'); if (m) { const o = add(imgObj(m, coastSide === 'left' ? 150 : sx + 500, coastSide === 'left' ? sy + 480 : H - 205, 140)); o.style = 'ink'; } }
   const beast = mark(a => ['dragon', 'griffin', 'wolf', 'bear', 'boar', 'lion', 'unicorn'].includes(a.label)), mt = doc.objs.find(o => o.k === 'mountains' || o.k === 'forest');
-  if (beast && mt) { const o = add(imgObj(beast, mt.x + 40, mt.y - 20, 140)); o.style = 'ink'; add({ t: 'text', txt: 'Here be ' + { dragon: 'dragons', griffin: 'griffins', wolf: 'wolves', bear: 'bears', boar: 'wild boar', lion: 'lions', unicorn: 'unicorns' }[A(o.a).label], font: 'ital', size: 28, halo: true, col: '#9e2f28', x: mt.x + 40, y: mt.y + 70 }); }
+  if (beast && mt) { const o = add(imgObj(beast, mt.x + 40, mt.y - 20, 150)); o.style = 'orig'; add({ t: 'text', txt: 'Here be ' + { dragon: 'dragons', griffin: 'griffins', wolf: 'wolves', bear: 'bears', boar: 'wild boar', lion: 'lions', unicorn: 'unicorns' }[A(o.a).label], font: 'fellital', size: 32, halo: true, col: '#9e2f28', x: mt.x + 40, y: mt.y + 72 }); }
   const wind = mark(isL('wind-head')); if (wind && r() < .7) { const o = add(imgObj(wind, left ? 170 : W - 170, 170, 110)); o.style = 'ink'; o.fx = !left; }
   hist = []; hi = -1; sel = []; paperCache = null; fit(); ui.page(); commit(); ui.inspect(); dirty();
 }
@@ -716,38 +913,38 @@ const TEMPLATES = {
   realm: { name: 'A new realm', note: 'A random kingdom map with towns, rivers, forests and mountains', make: () => realm() },
   blank: { name: 'Blank sheet', note: 'Start from nothing', make: (w, h) => { doc = blank(w, h); } },
   bestiary: { name: 'Bestiary page', note: 'A beast, an illuminated letter and a little text', make: () => {
-    const r = rng(newSeed()); doc = blank(1600, 2200); doc.paper = 'vellum'; doc.frame = 'manuscript'; doc.age = .3;
+    const r = rng(newSeed()); doc = blank(1600, 2200); doc.paper = 'vellum'; doc.frame = 'vines'; doc.age = .3;
     const beast = pickAsset(r, a => ['animals', 'creatures'].includes(a.cat) && a.w > a.h * .8, 380, 60), ini = pickAsset(r, a => a.label === 'initial-letter' && a.w / a.h > .75 && a.w / a.h < 1.35, 200, 60), b1 = pickAsset(r, isL('decorative-border'), 150, 30), snail = pickAsset(r, a => ['snail', 'rabbit', 'monkey', 'bird', 'frog'].includes(a.label), 80, 40);
     const nm = beast ? A(beast.id).type : 'Beast';
-    add({ t: 'text', txt: 'Of the ' + nm.toLowerCase(), font: 'goth', size: 120, col: '#9e2f28', x: 860, y: 250 });
+    add({ t: 'text', txt: 'Of the ' + nm.toLowerCase(), font: 'textura', size: 120, col: '#9e2f28', x: 860, y: 250 });
     if (ini) add(imgObj(ini, 300, 300, 300));
     if (beast) { const o = add(imgObj(beast, 800, 1050, 1000)); o.shadow = false; }
-    add({ t: 'text', txt: `The ${nm.toLowerCase()} is a beast of the far country.\nIt is seen at dawn and at dusk, and the wise\nleave it be. Those who follow it into the wood\nare not seen again until the feast of Saint John.`, font: 'serif', size: 46, align: 'left', x: 800, y: 1760 });
+    add({ t: 'text', txt: `The ${nm.toLowerCase()} is a beast of the far country.\nIt is seen at dawn and at dusk, and the wise\nleave it be. Those who follow it into the wood\nare not seen again until the feast of Saint John.`, font: 'fell', size: 48, align: 'left', rubric: 'gilded', x: 800, y: 1760 });
     if (b1) { const o = add(imgObj(b1, 175, 1100, 1450)); o.r = b1.w > b1.h ? Math.PI / 2 : 0; }
     if (snail) add(imgObj(snail, 1330, 2010, 170));
   } },
   tourney: { name: 'Tournament scene', note: 'Knights, banners and a crowd under a title', make: () => {
     const r = rng(newSeed()); doc = blank(2400, 1400); doc.paper = 'aged'; doc.frame = 'double'; doc.age = .55;
-    add({ t: 'text', txt: 'The Great Tournament', font: 'goth', size: 120, bg: 'scroll', col: '#2e1f12', x: 1200, y: 170 });
+    add({ t: 'text', txt: 'The Great Tournament', font: 'textura', size: 110, bg: 'scroll', bgc: 'red', x: 1200, y: 170 });
     const knights = []; for (let i = 0; i < 12 && knights.length < 4; i++) { const k = pickAsset(r, knights.length % 2 ? (a => a.label === 'horse') : (a => /knight/i.test(a.name)), 300, 60); if (k && !knights.includes(k)) knights.push(k); }
     knights.forEach((k, i) => { const o = add(imgObj(k, 420 + i * 520, 820 + (i % 2) * 60, 560)); o.fx = i >= 2; o.shadow = true; });
     for (let i = 0; i < 3; i++) { const b = pickAsset(r, isL('banner'), 100, 40); if (b) add(imgObj(b, 500 + i * 700, 420, 220)); }
-    add({ t: 'text', txt: 'held at the castle on the feast of Saint George', font: 'ital', size: 40, x: 1200, y: 1260, halo: true });
+    add({ t: 'text', txt: 'held at the castle on the feast of Saint George', font: 'fellital', size: 44, x: 1200, y: 1260, halo: true });
   } },
   charter: { name: 'Royal charter', note: 'An illuminated letter, a seal and a decree', make: () => {
     const r = rng(newSeed()); doc = blank(1600, 2200); doc.paper = 'parchment'; doc.frame = 'double'; doc.age = .5;
     const ini = pickAsset(r, a => a.label === 'initial-letter' && a.w / a.h > .75 && a.w / a.h < 1.35, 220, 80), crown = pickAsset(r, isL('crown'), 120, 30), arms = pickAsset(r, a => ['coat-of-arms', 'shield'].includes(a.label), 150, 40), king = pickAsset(r, a => /king/i.test(a.name), 300, 40);
-    add({ t: 'text', txt: 'Charter of the Realm', font: 'goth', size: 110, col: '#9e2f28', x: 800, y: 230 }); if (crown) add(imgObj(crown, 800, 380, 180));
+    add({ t: 'text', txt: 'Charter of the Realm', font: 'textura', size: 110, col: '#9e2f28', x: 800, y: 230 }); if (crown) add(imgObj(crown, 800, 380, 180));
     if (ini) add(imgObj(ini, 280, 640, 300));
-    add({ t: 'text', txt: 'Know all men, present and to come,\nthat we have granted to the bearer\nof this letter the freedom of our city,\nwith its markets, its mills and its woods,\nto hold for ever, without toll or tax.', font: 'serif', size: 50, align: 'left', x: 900, y: 780 });
+    add({ t: 'text', txt: 'Know all men, present and to come,\nthat we have granted to the bearer\nof this letter the freedom of our city,\nwith its markets, its mills and its woods,\nto hold for ever, without toll or tax.', font: 'fell', size: 50, align: 'left', rubric: 'gilded', x: 900, y: 780 });
     if (king) add(imgObj(king, 800, 1450, 640)); if (arms) add(imgObj(arms, 1250, 1900, 230));
-    add({ t: 'text', txt: 'Given under our hand and seal', font: 'ital', size: 40, x: 600, y: 1950 });
+    add({ t: 'text', txt: 'Given under our hand and seal', font: 'fellital', size: 44, x: 600, y: 1950 }); add({ t: 'text', txt: 'R', font: 'textura', size: 90, bg: 'seal', bgc: 'red', x: 1000, y: 1960 });
   } },
   banner: { name: 'Heraldic banner', note: 'A wide banner for YouTube, X or Discord', make: () => {
     const r = rng(newSeed()); doc = blank(3000, 1000); doc.paper = 'royal'; doc.frame = 'rule'; doc.age = .2;
     const xs = []; for (let i = 0; i < 9; i++) { const a = pickAsset(r, a => a.cat === 'people' && /king|queen|knight|musician|bishop/i.test(a.name) && a.h > a.w * 1.3, 260, 300); if (a && xs.includes(a)) continue; if (a) xs.push(a); }
     xs.forEach((a, i) => add(imgObj(a, 260 + i * 310, 640, 420)));
-    add({ t: 'text', txt: 'Your name here', font: 'goth', size: 150, col: '#e3b64a', x: 1500, y: 250, halo: false });
+    add({ t: 'text', txt: 'Your name here', font: 'textura', size: 130, bg: 'scroll', bgc: 'gold', x: 1500, y: 230 });
   } },
 };
 
@@ -770,7 +967,7 @@ function credits() {
 const fname = () => (fold(doc.title || 'my medieval art').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'medieval-art');
 function download(blob, name) { const u = URL.createObjectURL(blob), a = el('a', { href: u, download: name }); D.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 function saveFile() { download(new Blob([serial()], { type: 'application/json' }), fname() + '.medieval.json'); ui.toast('Saved the design file. Open it again with Open file.'); }
-async function fontsLoaded() { if (!D.fonts) return; await Promise.all([D.fonts.load('600 40px "Grenze Gotisch"'), D.fonts.load('500 40px "Alegreya Sans"'), D.fonts.load('700 40px "Alegreya Sans"'), D.fonts.load('italic 400 40px "Alegreya Sans"')]).catch(() => {}); }
+async function fontsLoaded() { if (!D.fonts) return; await Promise.all(Object.values(FONTS).map(f => D.fonts.load(`${f[1]} 40px ${f[2].split(',')[0]}`))).catch(() => {}); }
 
 // ---------------------------------------------------------------- interface
 const ui = {};
@@ -821,11 +1018,19 @@ function buildUI() {
   for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d || e.target.matches('[data-close]')) d.close(); });
   $('#x-go').onclick = () => exportAs(+$('#x-scale').value, $('#x-type').value);
   $('#x-copy').onclick = async () => { const t = credits().text; try { await navigator.clipboard.writeText(t); ui.toast('Credits copied.'); } catch { prompt('Copy the credits:', t); } };
-  const S0 = () => Math.min(doc.w, doc.h), WORDS = {
-    title: () => ({ txt: doc.title || 'The Kingdom of ' + nameGen(Math.random), font: 'goth', size: Math.round(S0() * .06), bg: 'scroll', col: '#2e1f12' }),
-    place: () => ({ txt: nameGen(Math.random), font: 'caps', size: Math.round(S0() * .018), ls: .06, halo: true }),
-    curve: () => ({ txt: nameGen(Math.random).toUpperCase().split('').join(' '), font: 'caps', size: Math.round(S0() * .028), bend: .25, halo: true, col: '#6b4a2b' }),
-    note: () => ({ txt: 'Here be wolves', font: 'ital', size: Math.round(S0() * .02), halo: true, col: '#9e2f28' }),
+  const S0 = () => Math.min(doc.w, doc.h), N = () => nameGen(Math.random), WORDS = {
+    title: () => ({ txt: doc.title || 'The Kingdom of ' + N(), font: 'textura', size: Math.round(S0() * .055), bg: 'scroll', bgc: 'parchment' }),
+    scroll: () => ({ txt: 'Here beginneth\nthe tale of ' + N(), font: 'fell', size: Math.round(S0() * .03), bg: 'parchment', bgc: 'parchment' }),
+    pennant: () => ({ txt: N(), font: 'fraktur', size: Math.round(S0() * .035), bg: 'pennant', bgc: 'red' }),
+    hanging: () => ({ txt: 'House\n' + N(), font: 'textura', size: Math.round(S0() * .04), bg: 'hanging', bgc: 'blue' }),
+    plaque: () => ({ txt: 'Anno Domini ' + roman(1100 + (Math.random() * 350 | 0)), font: 'cinzel', size: Math.round(S0() * .026), bg: 'plaque', bgc: 'parchment' }),
+    stone: () => ({ txt: 'HIC IACET\nREX ' + N().toUpperCase(), font: 'cinzel', size: Math.round(S0() * .028), bg: 'stone' }),
+    cartouche: () => ({ txt: 'The Duchy of\n' + N(), font: 'pirata', size: Math.round(S0() * .04), bg: 'cartouche', bgc: 'parchment' }),
+    seal: () => ({ txt: N()[0], font: 'textura', size: Math.round(S0() * .05), bg: 'seal', bgc: 'red' }),
+    place: () => ({ txt: N(), font: 'fellsc', size: Math.round(S0() * .02), ls: .04, halo: true }),
+    curve: () => ({ txt: N().toUpperCase().split('').join(' '), font: 'fellsc', size: Math.round(S0() * .03), bend: .25, halo: true, col: '#6b4a2b' }),
+    note: () => ({ txt: 'Here be wolves', font: 'fellital', size: Math.round(S0() * .022), halo: true, col: '#9e2f28' }),
+    initial: () => ({ txt: 'In the year of our Lord\nthe king rode out of ' + N() + '\nwith three hundred knights.', font: 'fell', size: Math.round(S0() * .024), align: 'left', rubric: 'gilded' }),
   };
   for (const b of $$('[data-word]')) b.onclick = () => { const [x, y] = viewCentre(), o = add({ t: 'text', x, y, ...WORDS[b.dataset.word]() }); setTool('select'); sel = [o]; ui.inspect(); commit(); setTimeout(() => $('#i-txt')?.select(), 30); };
   $('#panel-toggle').onclick = () => D.body.classList.toggle('panel-open');
@@ -911,12 +1116,16 @@ ui.inspect = () => {
   }
   if (one && o.t === 'text') {
     const ta = el('textarea', { id: 'i-txt', rows: 2, value: o.txt }); ta.oninput = () => { o.txt = ta.value; dirty(); clearTimeout(ui.it); ui.it = setTimeout(commit, 500); };
-    box.append(field('Text', ta), field('Lettering', select(Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v[0]])), o.font, v => o.font = v)));
+    const fonts = el('div', { className: 'fonts' }); // each typeface shown in itself
+    for (const [k, [name, wt, fam]] of Object.entries(FONTS)) fonts.append(el('button', { type: 'button', className: 'fontb' + (o.font === k ? ' on' : ''), title: name, style: `font:${wt} 1.25rem/1.1 ${fam}`, onclick: () => { o.font = k; commit(); dirty(); ui.inspect(); } }, el('span', { textContent: k === 'caps' ? 'ABC' : 'Aa' }), el('small', { textContent: name })));
+    box.append(field('Text', ta), el('div', { className: 'f fcol' }, el('span', { textContent: 'Lettering' }), fonts));
     box.append(field('Ink', swatches(o.col, v => o.col = v, true)));
-    box.append(field('Curve', range(-1, 1, .02, o.bend || 0, v => o.bend = Math.abs(v) < .03 ? 0 : v)), field('Spacing', range(-.05, .6, .01, o.ls || 0, v => o.ls = v)));
-    box.append(field('Behind it', select({ none: 'Nothing', scroll: 'A ribbon scroll', plaque: 'A framed plaque' }, o.bg || 'none', v => o.bg = v === 'none' ? '' : v)));
+    box.append(field('Behind it', select(BANNERS, o.bg || 'none', v => { o.bg = v === 'none' ? '' : v; if (v !== 'none' && o.bend) o.bend = 0; })));
+    if (o.bg && !['stone', 'none'].includes(o.bg)) { const sw = el('div', { className: 'sw' }); for (const [k, [c, n]] of Object.entries(CLOTH)) sw.append(el('button', { type: 'button', className: 'swc' + ((o.bgc || 'parchment') === k ? ' on' : ''), title: n, style: `background:${c}`, onclick: () => { o.bgc = k; commit(); dirty(); ui.inspect(); } })); box.append(field(o.bg === 'seal' ? 'Wax' : o.bg === 'plaque' ? 'Panel' : 'Cloth', sw)); }
+    box.append(field('Curve', range(-1, 1, .02, o.bend || 0, v => { o.bend = Math.abs(v) < .03 ? 0 : v; })), field('Spacing', range(-.05, .6, .01, o.ls || 0, v => o.ls = v)));
     if (!o.bend) box.append(field('Align', select({ center: 'Centre', left: 'Left', right: 'Right' }, o.align || 'center', v => o.align = v)));
-    box.append(el('div', { className: 'row2' }, field('Outline', el('input', { type: 'checkbox', checked: !!o.halo, onchange: e => { o.halo = e.target.checked; commit(); dirty(); } })), field('Red first letter', el('input', { type: 'checkbox', checked: !!o.rubric, onchange: e => { o.rubric = e.target.checked; commit(); dirty(); } }))));
+    box.append(field('First letter', select({ '': 'Plain', red: 'Red letter', gilded: 'Gilded initial' }, o.rubric === true ? 'red' : (o.rubric || ''), v => o.rubric = v)));
+    box.append(field('Outline', el('input', { type: 'checkbox', checked: !!o.halo, onchange: e => { o.halo = e.target.checked; commit(); dirty(); } })));
   }
   if (one && o.t === 'glyph') { box.append(field('Sign', select(GLYPHS, o.g, v => { o.g = v; o.w = GLYPHS[v].w; o.h = GLYPHS[v].h; touch(o); }))); box.append(field('Colour', swatches(o.col, v => { o.col = v; touch(o); }, true))); }
   if (one && o.t === 'stroke') { box.append(field('Line', select(STROKES, o.k, v => { o.k = v; touch(o); }))); box.append(field('Width', range(1, 60, .5, o.wd, v => { o.wd = v; touch(o); }))); box.append(field('Colour', swatches(o.col, v => { o.col = v; touch(o); }, true))); }
@@ -962,7 +1171,8 @@ ui.help = () => $('#d-help').showModal();
 async function start() {
   try { await loadLib(); } catch { $('#loading').textContent = 'The library did not load. Refresh the page to try again.'; return; }
   buildUI(); size(); buildLibrary();
-  fontsLoaded().then(() => { fontsReady = 1; for (const o of doc?.objs || []) if (o.t === 'text') o._lay = null; dirty(); });
+  D.fonts?.addEventListener?.('loadingdone', () => { fontsReady++; for (const o of doc?.objs || []) if (o.t === 'text') o._lay = null; dirty(); });
+  fontsLoaded().then(() => { fontsReady++; for (const o of doc?.objs || []) if (o.t === 'text') o._lay = null; dirty(); });
   const add0 = new URLSearchParams(location.search).get('add'); let loaded = false;
   const m = location.hash.match(/^#d=([A-Za-z0-9_-]+)/);
   if (m) { try { loadDoc(await unpack(m[1])); loaded = true; history.replaceState(null, '', location.pathname + location.search); ui.toast('Here is the design you were sent. Your changes stay on your device.'); } catch { ui.toast('That design link is broken.'); } }

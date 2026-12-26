@@ -1,0 +1,6 @@
+These fonts are used by the map maker. All of them are licensed under the SIL Open Font
+License 1.1 (https://openfontlicense.org); each file keeps its authors' copyright notice in
+its own metadata. They come from the Fontsource packages of the Google Fonts library.
+
+UnifrakturMaguntia, UnifrakturCook, Pirata One, MedievalSharp, IM Fell English,
+IM Fell English SC, Uncial Antiqua, Almendra, Cinzel Decorative, Jacquard 24, Eagle Lake, Macondo

@@ -1,3 +1,19 @@
+/* medieval typefaces for the maker, SIL Open Font License (fonts/maker/LICENSE.txt) */
+@font-face{font-family:'UnifrakturMaguntia';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/maker/unifrakturmaguntia-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'UnifrakturCook';font-style:normal;font-weight:700;font-display:swap;src:url(/static/fonts/maker/unifrakturcook-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Pirata One';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/maker/pirata-one-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'MedievalSharp';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/maker/medievalsharp-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IM Fell English';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/maker/im-fell-english-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IM Fell English';font-style:italic;font-weight:400;font-display:swap;src:url(/static/fonts/maker/im-fell-english-latin-400-italic.woff2) format('woff2')}
+@font-face{font-family:'IM Fell English SC';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/maker/im-fell-english-sc-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Uncial Antiqua';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/maker/uncial-antiqua-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Almendra';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/maker/almendra-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Almendra';font-style:italic;font-weight:400;font-display:swap;src:url(/static/fonts/maker/almendra-latin-400-italic.woff2) format('woff2')}
+@font-face{font-family:'Almendra';font-style:normal;font-weight:700;font-display:swap;src:url(/static/fonts/maker/almendra-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Cinzel Decorative';font-style:normal;font-weight:700;font-display:swap;src:url(/static/fonts/maker/cinzel-decorative-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Jacquard 24';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/maker/jacquard-24-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Eagle Lake';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/maker/eagle-lake-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Macondo';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/maker/macondo-latin-400-normal.woff2) format('woff2')}
 /* the art maker: a tool bar, a side panel, the page in the middle */
 .maker{--mk-h:calc(100vh - 3.9rem);--mk-h:calc(100dvh - 3.9rem)}
 .maker .bar{padding:.45rem 1rem;border-bottom-width:4px}.maker .bar .brand{font-size:1.35rem}.maker .bar form{display:none}@media(min-width:1100px){.maker .bar form{display:flex}}
@@ -48,3 +64,5 @@
 /* the page under the maker */
 .mk-about{max-width:62rem;margin:0 auto;padding:2.5rem 1.25rem 3rem}.mk-about h2{margin-top:2rem}.mk-about .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem 2rem}.mk-about .cols h3{margin:.2rem 0}.mk-about .cols p{margin:.2rem 0 0}
 .mk-about details{border-top:1px solid var(--line);padding:.6rem 0}.mk-about summary{cursor:pointer;font-weight:700}
+.fcol{grid-template-columns:1fr}.fonts{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem}.fontb{display:flex;flex-direction:column;align-items:center;gap:.1rem;border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:.3rem .2rem;cursor:pointer;color:var(--ink);min-width:0}.fontb small{font:500 .68rem/1.1 "Alegreya Sans",sans-serif;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.fontb.on{outline:2px solid var(--gold);outline-offset:-1px}.fontb:hover{border-color:var(--ink)}
+.words{grid-template-columns:1fr 1fr}.words .btn{font-size:.88rem;padding:.3rem .4rem}
