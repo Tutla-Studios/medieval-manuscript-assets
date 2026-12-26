@@ -6,6 +6,8 @@ map markers.
 
 **Website: [medieval.tutla.net](https://medieval.tutla.net)** - search, filter and download one by one, as a selection, or all at once.
 
+**Map maker: [medieval.tutla.net/make](https://medieval.tutla.net/make/)** - paint a medieval map or manuscript page in the browser with the cutouts, forests, rivers, mountains and blackletter text, then download it as a picture.
+
 ![All 9,094 cutouts arranged as one picture](artwork/preview-wheel.jpg)
 
 ## Download
@@ -50,7 +52,7 @@ checks their SHA-256 sums and unpacks them into the `/data` volume, which needs 
 
 | Folder | Contents |
 |---|---|
-| `site/` | Page generator (`build.py`, no dependencies), search and styles |
+| `site/` | Page generator (`build.py`, no dependencies), search, the map maker (`static/maker.js`) and styles |
 | `data/` | `library.json`, the data behind the site, and the script that makes it |
 | `docker/` | nginx configuration and the download script |
 | `thumbs/` | 256 px WebP previews |

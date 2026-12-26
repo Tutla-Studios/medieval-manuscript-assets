@@ -92,6 +92,11 @@ DATA = hashed("library.json", json.dumps(dict(
     sources=[[s["m"], s["d"], s["y"], s["c"], s["f"], s["t"], s["by"], s["u"], s["l"]] for s in SRC],
     assets=[[a.id, cats.index(a.cat), labels.index(a.label), a.w, a.h, round(a.size / 1000), a.si, a.colour, a.ground, *([a.tags] if a.tags else [])] for a in ALL]), ensure_ascii=False, separators=(",", ":")))
 JS = hashed("app.js", (STATIC / "app.js").read_text()); PJS = hashed("page.js", (STATIC / "page.js").read_text())
+MCSS = hashed("maker.css", (STATIC / "maker.css").read_text()); MJS = hashed("maker.js", (STATIC / "maker.js").read_text())
+MDATA = hashed("maker.json", json.dumps(dict(
+    cats=[[c, CATS[c][0]] for c in cats], labels=[[l, tname(l)] for l in labels],
+    sources=[[s["m"], s["d"], s["by"], s["u"], s["l"]] for s in SRC],
+    assets=[[a.id, a.file[:-4], cats.index(a.cat), labels.index(a.label), a.w, a.h, 1 if a.preview else 0, a.si, a.name if a.name != a.type else 0] for a in ALL]), ensure_ascii=False, separators=(",", ":")))
 
 # ---------- templates
 def ld(*objs): return "".join(f'<script type="application/ld+json">{json.dumps(dict({"@context": "https://schema.org"}, **o), ensure_ascii=False).replace("</", "<\\/")}</script>' for o in objs)
@@ -114,9 +119,9 @@ def page(path, title, desc, body, *, data=(), image=BANNER, head="", index=True,
 <body class="{cls}"><a class="skip" href="#main">Skip to content</a>
 {body}
 <footer class="foot"><div><p><b>{NAME}</b><br>{n_(len(ALL))} cutouts from {n_(len(SRC))} pictures of European art made before 1450.</p>
-<nav aria-label="Footer"><a href="/">Search</a><a href="/browse/">Browse everything</a><a href="/downloads/">Downloads</a><a href="/credits/">Credits and licences</a><a href="{REPO}">GitHub</a></nav></div></footer>
+<nav aria-label="Footer"><a href="/">Search</a><a href="/make/">Map and art maker</a><a href="/browse/">Browse everything</a><a href="/downloads/">Downloads</a><a href="/credits/">Credits and licences</a><a href="{REPO}">GitHub</a></nav></div></footer>
 </body></html>''')
-def bar(): return f'''<header class="bar"><a class="brand" href="/">{NAME}</a><form action="/" role="search"><input type="search" name="q" aria-label="Search the library" placeholder="Search {n_(len(ALL))} cutouts"><button>Search</button></form><nav aria-label="Main"><a href="/browse/">Browse</a><a href="/downloads/">Downloads</a></nav></header>'''
+def bar(): return f'''<header class="bar"><a class="brand" href="/">{NAME}</a><form action="/" role="search"><input type="search" name="q" aria-label="Search the library" placeholder="Search {n_(len(ALL))} cutouts"><button>Search</button></form><nav aria-label="Main"><a href="/make/">Map maker</a><a href="/browse/">Browse</a><a href="/downloads/">Downloads</a></nav></header>'''
 def tile(a, eager=False):
     return f'<li class="tile g-{PIG[a.ground]}"><a href="{a.url}"><img src="{quote(a.thumb)}" width="{a.tw}" height="{a.th}" alt="{e(a.alt)}"{"" if eager else " loading=\"lazy\""} decoding="async"></a><p><b>{e(a.name)}</b><span>{e(a.s["m"])}</span></p><a class="dl" href="{quote(a.png)}" download title="Download PNG, {a.w} × {a.h}" aria-label="Download {e(a.name)} PNG">↓</a></li>'
 def tiles(xs, eager=6): return '<ul class="grid">' + "".join(tile(a, i < eager) for i, a in enumerate(xs)) + "</ul>"
@@ -190,7 +195,7 @@ for a in ALL:
     desc = f"{a.name} cut out of {a.where} ({s['d']}). Free transparent PNG, {a.w} × {a.h} pixels, {ln}."
     rows = [("Type", f'<a href="{u_type(a.label)}">{e(a.type)}</a>'), ("Source", f'<a href="{u_ms(s["m"])}">{e(s["m"])}</a>'), ("Page", e(s["f"])), ("Date", ("" if s["d"] == f"{s['c']} century" else e(s["d"]) + ", ") + f'<a href="{u_c(s["c"])}">{s["c"]} century</a>'), ("Artist", e(s["by"])), ("Size", f"{a.w} × {a.h} px, {mb(a.size)}"), ("Licence", f'<a href="{lu}" rel="license">{ln}</a>' + (". You must give credit." if ln.startswith("CC BY") else ". Credit is welcome, not required.")), ("Original", f'<a href="{e(s["u"])}">{e(s["t"])}</a>')]
     page(a.url, TITLE[a.id], desc, f'''{bar()}<main id="main" class="wrap">{nav}<article class="one"><figure class="stage g-{PIG[a.ground]}"><img src="{quote(a.view)}" width="{a.vw}" height="{a.vh}" alt="{e(a.alt)}" fetchpriority="high"></figure>
-<div><h1>{e(ttl)}</h1><p class="acts"><a class="btn gold" href="{quote(a.png)}" download>Download PNG ({mb(a.size)})</a> <button class="btn" data-copy="{e(a.credit)}">Copy credit line</button></p>
+<div><h1>{e(ttl)}</h1><p class="acts"><a class="btn gold" href="{quote(a.png)}" download>Download PNG ({mb(a.size)})</a> <button class="btn" data-copy="{e(a.credit)}">Copy credit line</button> <a class="btn" href="/make/?add={quote(a.id)}">Use it in the map maker</a></p>
 <dl>{"".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in rows if v)}</dl>{'<p class="note">The figure type was assigned automatically, so it may be wrong.</p>' if a.tags and a.tags != ["fencer"] else ""}</div></article>
 {f"<h2>More from this picture</h2>{tiles(others, 0)}" if others else ""}{f"<h2>More {e(plural(a.type).lower())}</h2>{tiles(same, 0)}" if same else ""}</main><script src="{PJS}" defer></script>''',
         data=[cl, {"@type": "ImageObject", "name": ttl, "description": desc, "contentUrl": URL + quote(a.png), "thumbnailUrl": URL + quote(a.thumb), "url": URL + a.url, "width": a.w, "height": a.h, "encodingFormat": "image/png", "license": lu, "acquireLicensePage": URL + a.url, "creditText": f"{s['m']}, via Wikimedia Commons", "creator": {"@type": "Person" if s["by"] != "Unknown artist" else "Organization", "name": s["by"]}, "copyrightNotice": ln, "isBasedOn": s["u"]}], image=share([a]), index=idx, big=False)
@@ -223,7 +228,7 @@ home_desc = f"World's largest medieval asset library: {n_(len(ALL))} free transp
 smap.insert(0, ("/", first[:20]))
 page("/", f"World's Largest Medieval Asset Library: {n_(len(ALL))} Free PNGs | Tutla", home_desc, f'''<header class="hero"><div class="hero-in"><h1>{NAME}</h1><p>World's largest medieval asset library: {n_(len(ALL))} people, beasts, weapons and ornaments cut out of real medieval manuscripts. Transparent PNGs, free to use.</p>
 <form id="search" action="/" role="search"><input id="q" type="search" name="q" list="sugg" autocomplete="off" aria-label="Search the library" placeholder="Try dragon, crown or Codex Manesse"><datalist id="sugg"></datalist><button>Search</button></form>
-<p class="hero-links"><a class="btn gold" href="/download/everything.zip">Download everything ({hsize(TOTAL)} zip)</a> <a href="/downloads/">Other downloads</a> <a href="/browse/">Browse the index</a></p></div><div class="parade" aria-hidden="true">{"".join(walker(*w) for w in PARADE)}</div></header>
+<p class="hero-links"><a class="btn gold" href="/download/everything.zip">Download everything ({hsize(TOTAL)} zip)</a> <a href="/make/">Make your own medieval map</a> <a href="/downloads/">Other downloads</a> <a href="/browse/">Browse the index</a></p></div><div class="parade" aria-hidden="true">{"".join(walker(*w) for w in PARADE)}</div></header>
 <main id="main" class="app"><aside id="filters" aria-label="Filters"><div class="fhead"><h2>Filters</h2><button id="fclose" class="btn">Show results</button></div><div id="facets"><noscript><p>Search and filters need JavaScript. You can still <a href="/browse/">browse everything</a>.</p>{links([(CATS[c][0], u_cat(c), len(by["cat"][c])) for c in CATS])}</noscript></div></aside>
 <section class="results" aria-label="Results"><div class="tools"><p id="count" role="status"><b>{n_(len(ALL))}</b> cutouts</p><button id="fopen" class="btn">Filters</button>
 <label>Sort <select id="sort"><option value="">Best match</option><option value="big">Largest first</option><option value="old">Oldest first</option><option value="new">Newest first</option><option value="name">By type</option><option value="mix">Shuffle</option></select></label>
@@ -232,6 +237,72 @@ page("/", f"World's Largest Medieval Asset Library: {n_(len(ALL))} Free PNGs | T
 <div id="tray" hidden><p><b id="tn">0</b> selected <small id="ts"></small></p><button id="tzip" class="btn gold">Download zip</button><button id="tshow" class="btn">Show</button><button id="tclear" class="btn">Clear</button></div>
 <dialog id="view" aria-label="Cutout details"></dialog>''', data=[{"@type": "WebSite", "name": NAME, "url": URL + "/", "description": home_desc, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": URL + "/?q={search_term_string}"}, "query-input": "required name=search_term_string"}}],
      head=f'<link rel="preload" href="{DATA}" as="fetch" crossorigin><script src="{JS}" data-lib="{DATA}" defer></script>', cls="home")
+# ---------- the map and art maker
+smap.append(("/make/", []))
+MK_DESC = f"Draw your own medieval map or manuscript page in the browser. Paint forests, rivers and mountains, place {n_(len(ALL))} real medieval cutouts, add blackletter text and download a picture. Free, no sign-up."
+MK_FAQ = [
+ ("Is it free?", f"Yes. There is no account and no watermark beyond a small {e('medieval.tutla.net')} line in the corner. The cutouts are public domain or CC0, apart from 16 CC BY pictures, and the maker tells you if you used one of those."),
+ ("Can I use the pictures I make commercially?", "Yes. You can put them in a game, a book, a video or a print. If the export window says some cutouts are CC BY, name their source; it gives you the credit lines to copy."),
+ ("Where is my work saved?", "In your own browser, every time you change something. Use Save file to keep a copy on your computer, or Copy link to send the design to someone else."),
+ ("Does it work on a phone?", "Yes, though a mouse or a pen is easier for drawing rivers and forests. Pinch to zoom, and open the side panel with the Library button."),
+ ("Can I draw a fantasy map for my campaign or novel?", "That is what it is best at. Press New and pick A new realm for a random kingdom to start from, then change the names, move the towns and paint over it."),
+]
+page("/make/", f"Medieval Map Maker: draw your own medieval map and art | {NAME}", MK_DESC, f'''{bar()}<main id="main">
+<div class="mk" id="mk">
+<div class="mk-top" role="toolbar" aria-label="Design">
+ <button id="panel-toggle" class="btn" type="button">Library</button>
+ <button id="b-new" class="btn gold" type="button">New</button><button id="b-open" class="btn hide-s" type="button">Open file</button><input id="f-open" type="file" accept=".json,application/json" hidden><button id="b-save" class="btn hide-s" type="button">Save file</button><button id="b-share" class="btn" type="button">Copy link</button>
+ <span class="sep"></span><button id="b-undo" class="btn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="b-redo" class="btn" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+ <span class="sep hide-s"></span><button id="b-zout" class="btn hide-s" type="button" aria-label="Zoom out">−</button><span id="b-zoom">100%</span><button id="b-zin" class="btn hide-s" type="button" aria-label="Zoom in">+</button><button id="b-fit" class="btn" type="button" title="Fit the page (0)">Fit</button>
+ <span class="grow"></span><button id="b-help" class="btn hide-s" type="button" title="Keyboard shortcuts (?)">Keys</button><button id="b-export" class="btn gold" type="button">Download picture</button>
+</div>
+<div id="tools" role="toolbar" aria-orientation="vertical" aria-label="Tools"></div>
+<aside class="side" aria-label="Library and settings">
+ <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="art" aria-selected="true">Library</button><button type="button" role="tab" data-tab="map" aria-selected="false">Map</button><button type="button" role="tab" data-tab="page" aria-selected="false">Page</button><button type="button" role="tab" data-tab="layers" aria-selected="false">Layers</button></div>
+ <section class="pane" id="pane-art">
+  <div class="lib-search"><input id="lib-q" type="search" placeholder="Search knights, dragons, castles…" aria-label="Search the cutouts"><select id="lib-cat" aria-label="Category"></select></div>
+  <div id="lib-quick"></div>
+  <p id="scat-hint" hidden>Drag on the page to scatter cutouts. Shift-click pictures below to choose which ones. <label><input id="scat-ink" type="checkbox" checked> Print them into the page</label></p>
+  <div class="lib-meta"><span id="lib-n"></span><span><span id="lib-set"></span> <button id="lib-clear-set" class="lnk" type="button" hidden>Clear</button></span></div>
+  <div id="lib-grid" aria-label="Cutouts"></div>
+ </section>
+ <section class="pane" id="pane-map" hidden>
+  <button id="roll" class="btn gold big-roll" type="button">Roll a new realm</button>
+  <h3>Paint land</h3><p class="hint">Pick one, then draw a closed shape on the page.</p><div class="kinds" id="k-area"></div>
+  <h3>Draw lines</h3><div class="kinds" id="k-stroke"></div>
+  <h3>Stamp signs</h3><p class="hint">Click to place one, or drag to stamp a row.</p><div class="kinds" id="k-glyph"></div>
+  <h3>Brush</h3><label class="f"><span>Size <b id="b-size-v">60</b></span><input id="b-size" type="range" min="10" max="240" value="60"></label><label class="f"><span>Density <b id="b-dens-v">1.0×</b></span><input id="b-dens" type="range" min=".4" max="2.5" step=".1" value="1"></label>
+  <h3>Words</h3><div class="words"><button class="btn" type="button" data-word="title">Title on a scroll</button><button class="btn" type="button" data-word="place">Place name</button><button class="btn" type="button" data-word="curve">Curved name</button><button class="btn" type="button" data-word="note">Margin note</button></div>
+ </section>
+ <section class="pane" id="pane-page" hidden>
+  <label class="f"><span>Title</span><input id="p-title" type="text" placeholder="Used for the file name"></label>
+  <label class="f"><span>Size</span><select id="p-size"></select></label><div class="f"><span>Pixels</span><div class="wh"><input id="p-w" type="number" min="200" max="6000" aria-label="Width"> × <input id="p-h" type="number" min="200" max="6000" aria-label="Height"></div></div>
+  <label class="f"><span>Paper</span><select id="p-paper"></select></label><label class="f"><span>Age</span><input id="p-age" type="range" min="0" max="1" step=".01"></label>
+  <div class="f"><span></span><button id="p-seed" class="btn" type="button">New stains and grain</button></div>
+  <label class="f"><span>Border</span><select id="p-frame"></select></label>
+  <p class="hint">For a richer border, search the library for frames or border strips and stretch one over the page.</p>
+ </section>
+ <section class="pane" id="pane-layers" hidden><p class="hint">Top of the list is on top of the page. Click to select, shift-click to add to the selection.</p><div id="layers"></div></section>
+</aside>
+<div id="stage"><canvas id="cv" aria-label="Your picture. Use the tools to draw on it."></canvas><div id="loading">Opening the library…</div><div id="inspect" hidden></div><div id="toast" role="status" hidden></div></div>
+</div>
+<dialog id="d-new" aria-labelledby="d-new-h"><h2 id="d-new-h">Start something new</h2><p class="muted">Your current design stays in the undo history.</p><label class="f"><span>Size for a blank sheet</span><select id="d-new-size"></select></label><div class="tpls" id="d-new-list"></div><p><button class="btn" type="button" data-close>Cancel</button></p></dialog>
+<dialog id="d-export" aria-labelledby="d-export-h"><h2 id="d-export-h">Download your picture</h2><p class="muted">The page is <span id="x-size"></span>. A small medieval.tutla.net line goes in the corner.</p>
+<div class="dl-row"><label>Size <select id="x-scale"><option value=".5">Half size</option><option value="1" selected>Full size</option><option value="2">Double size</option></select></label><label>Format <select id="x-type"><option value="image/png">PNG</option><option value="image/jpeg">JPEG, smaller file</option></select></label></div>
+<p id="x-credit"></p><div class="dl-row"><button id="x-go" class="btn gold big" type="button">Download picture</button><button id="x-copy" class="btn" type="button">Copy credits</button><button class="btn" type="button" data-close>Close</button></div></dialog>
+<dialog id="d-help" aria-labelledby="d-help-h"><h2 id="d-help-h">Keys</h2><div class="keys">
+<kbd>V</kbd><span>Select and move. Drag a corner to resize, the round handle to turn. Hold Shift to snap.</span><kbd>Alt + drag</kbd><span>Copy what you drag</span><kbd>T</kbd><span>Write text (double-click text to edit it)</span><kbd>R</kbd><span>Draw a river, road or line</span><kbd>F</kbd><span>Paint a forest, mountains or water</span><kbd>G</kbd><span>Stamp map signs</span><kbd>B</kbd><span>Scatter cutouts</span><kbd>E</kbd><span>Rub out</span>
+<kbd>Space + drag</kbd><span>Move around</span><kbd>Scroll, pinch</kbd><span>Zoom</span><kbd>0</kbd><span>Fit the page</span><kbd>H</kbd><span>Flip</span><kbd>[ ]</kbd><span>Back and forward (with Shift: to the back or front)</span><kbd>Ctrl + D</kbd><span>Duplicate</span><kbd>Ctrl + Z</kbd><span>Undo</span><kbd>Ctrl + E</kbd><span>Download</span><kbd>Delete</kbd><span>Remove</span>
+</div><p><button class="btn" type="button" data-close>Close</button></p></dialog>
+<section class="mk-about"><h1>Medieval map and art maker</h1><p class="lead">Paint a kingdom the way a medieval mapmaker would, or lay out a page of a bestiary. Everything you place is a real figure cut out of a manuscript made before 1450, from knights and kings to sea serpents and compass roses.</p>
+<div class="cols"><div><h3>Paint the land</h3><p>Draw a shape and it fills with hand-drawn trees, mountains, fields, marsh or water, each one a little different.</p></div><div><h3>Draw rivers and roads</h3><p>Rivers widen as they run, roads come out dashed, borders dotted, and coastlines get ripples along the shore.</p></div>
+<div><h3>Use real medieval art</h3><p>Search {n_(len(ALL))} cutouts from {n_(len(by["m"]))} manuscripts. Print them into the paper, turn them to ink silhouettes, or keep their colours.</p></div><div><h3>Write like a scribe</h3><p>Blackletter titles on ribbon scrolls, curved place names, red first letters and margin notes in italic.</p></div>
+<div><h3>Roll a realm</h3><p>Stuck for ideas? One click makes a random kingdom with towns, roads, forests, a river and a compass rose.</p></div><div><h3>Download and share</h3><p>Get a PNG or JPEG up to double size, save the design as a file, or send it to a friend as a link.</p></div></div>
+<h2>Questions</h2>{"".join(f"<details><summary>{e(q)}</summary><p>{a}</p></details>" for q, a in MK_FAQ)}</section></main>''',
+     data=[{"@type": "WebApplication", "name": "Medieval Map Maker", "url": URL + "/make/", "applicationCategory": "DesignApplication", "operatingSystem": "Any, in a web browser", "description": MK_DESC, "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "creator": {"@type": "Organization", "name": "Tutla Studios", "url": "https://tutla.net"}},
+           {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": re.sub(r"<[^>]+>", "", html.unescape(a))}} for q, a in MK_FAQ]}],
+     head=f'<link rel="stylesheet" href="{MCSS}"><link rel="preload" href="{MDATA}" as="fetch" crossorigin><script src="{MJS}" data-lib="{MDATA}" defer></script>', cls="maker")
+
 page("/404.html", f"Page not found | {NAME}", "This page doesn't exist.", f'{bar()}<main id="main" class="wrap"><h1>This page is missing</h1><p class="lead">The link may be old or mistyped. Try the search above, or <a href="/browse/">browse the index</a>.</p></main>', index=False)
 page("/packing.html", f"The zip is being prepared | {NAME}", "The full download is being prepared.", f'{bar()}<main id="main" class="wrap"><h1>The big zip isn\'t ready yet</h1><p class="lead">The server is still putting it together after an update. Try again in a few minutes, or get the <a href="/downloads/">category zips</a>, which work now.</p></main>', index=False)
 
