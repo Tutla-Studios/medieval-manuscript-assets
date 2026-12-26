@@ -151,7 +151,7 @@ def collection(path, h1, title, desc, intro, xs, query, crumb, extra=""):
         here = path if k == 1 else f"{path}{k}/"
         nav, cl = crumbs(*crumb, *([(f"Page {k}", here)] if k > 1 else []))
         head = f"<h1>{e(h1)}</h1><p class=\"lead\">{intro}</p>{more}" if k == 1 else f'<h1>{e(h1)}, page {k}</h1><p class="lead">Page {k} of {n}: {n_(len(show))} of the {n_(len(xs))} cutouts. <a href="{path}">Back to the first page</a>.</p>'
-        smap.append((here, show[:20] if k == 1 else []))
+        if index: smap.append((here, show[:20] if k == 1 else []))  # 1-2 cutout pages are noindex, so keep them out of the sitemap
         page(here, title if k == 1 else f"{h1}, page {k} of {n} | {NAME}", desc if k == 1 else f"Page {k} of {n}. {desc}",
              f'''{bar()}<main id="main" class="wrap">{nav}{head}{tiles(show)}{pager(path, k, n)}{extra if k == 1 else ""}</main>''',
              data=[cl, {"@type": "CollectionPage", "name": h1 if k == 1 else f"{h1}, page {k}", "description": desc, "url": URL + here, "isPartOf": {"@type": "WebSite", "name": NAME, "url": URL + "/"}, "mainEntity": {"@type": "ItemList", "numberOfItems": len(xs), "itemListElement": [{"@type": "ListItem", "position": (k - 1) * PER + i + 1, "url": URL + a.url} for i, a in enumerate(show[:30])]}}],
