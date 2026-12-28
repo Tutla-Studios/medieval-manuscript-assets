@@ -119,7 +119,7 @@ def page(path, title, desc, body, *, data=(), image=BANNER, head="", index=True,
 <body class="{cls}"><a class="skip" href="#main">Skip to content</a>
 {body}
 <footer class="foot"><div><p><b>{NAME}</b><br>{n_(len(ALL))} cutouts from {n_(len(SRC))} pictures of European art made before 1450.</p>
-<nav aria-label="Footer"><a href="/">Search</a><a href="/make/">Map and art maker</a><a href="/browse/">Browse everything</a><a href="/downloads/">Downloads</a><a href="/credits/">Credits and licences</a><a href="{REPO}">GitHub</a></nav></div></footer>
+<nav aria-label="Footer"><a href="/">Search</a><a href="/make/">Map and art maker</a><a href="/browse/">Browse everything</a><a href="/downloads/">Downloads</a><a href="/credits/">Credits and licences</a><a href="https://tutla.net/legal/privacy">Privacy</a><a href="https://tutla.net/legal/cookies">Cookies</a><a href="{REPO}">GitHub</a></nav></div></footer>
 </body></html>''')
 def bar(): return f'''<header class="bar"><a class="brand" href="/">{NAME}</a><form action="/" role="search"><input type="search" name="q" aria-label="Search the library" placeholder="Search {n_(len(ALL))} cutouts"><button>Search</button></form><nav aria-label="Main"><a href="/make/">Map maker</a><a href="/browse/">Browse</a><a href="/downloads/">Downloads</a></nav></header>'''
 def tile(a, eager=False):
